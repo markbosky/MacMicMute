@@ -1,0 +1,7 @@
+PRODUCT_BUNDLE_IDENTIFIER = io.github.markbosky.MacMicMute
+INFOPLIST_KEY_LSUIElement = YES
+INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.utilities
+ENABLE_APP_SANDBOX = YES
+CODE_SIGN_ENTITLEMENTS = Config/MacMicMute.entitlements
+ENABLE_HARDENED_RUNTIME = YES
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/../Frameworks

@@ -1,0 +1,232 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXFileReference section */
+		AB0000000000000000000008 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = Shared.xcconfig;
+			sourceTree = "<group>";
+		};
+		AB0000000000000000000009 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = App.xcconfig;
+			sourceTree = "<group>";
+		};
+		AB0000000000000000000013 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = MacMicMute.entitlements;
+			sourceTree = "<group>";
+		};
+		AB0000000000000000000021 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = MacMicMute.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AB0000000000000000000031 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = MacMicMuteTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		AB0000000000000000000004 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+		AB0000000000000000000005 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Core;
+			sourceTree = "<group>";
+		};
+		AB0000000000000000000006 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AB0000000000000000000023 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000033 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AB0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (AB0000000000000000000004, AB0000000000000000000005, AB0000000000000000000006, AB0000000000000000000007, AB0000000000000000000003, );
+			sourceTree = "<group>";
+		};
+		AB0000000000000000000003 = {
+			isa = PBXGroup;
+			children = (AB0000000000000000000021, AB0000000000000000000031, );
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AB0000000000000000000007 = {
+			isa = PBXGroup;
+			children = (AB0000000000000000000008, AB0000000000000000000009, AB0000000000000000000013, );
+			path = Config;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AB0000000000000000000020 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB0000000000000000000025;
+			buildPhases = (AB0000000000000000000022, AB0000000000000000000023, AB0000000000000000000024, );
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (AB0000000000000000000004, AB0000000000000000000005, );
+			name = MacMicMute;
+			packageProductDependencies = ();
+			productName = MacMicMute;
+			productReference = AB0000000000000000000021;
+			productType = "com.apple.product-type.application";
+		};
+		AB0000000000000000000030 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB0000000000000000000035;
+			buildPhases = (AB0000000000000000000032, AB0000000000000000000033, AB0000000000000000000034, );
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (AB0000000000000000000005, AB0000000000000000000006, );
+			name = MacMicMuteTests;
+			packageProductDependencies = ();
+			productName = MacMicMuteTests;
+			productReference = AB0000000000000000000031;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AB0000000000000000000001 = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = 1; };
+			buildConfigurationList = AB0000000000000000000010;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = AB0000000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AB0000000000000000000003;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (AB0000000000000000000020, AB0000000000000000000030, );
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AB0000000000000000000024 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000034 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AB0000000000000000000022 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000032 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AB0000000000000000000011 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AB0000000000000000000008;
+			buildSettings = { DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES; ONLY_ACTIVE_ARCH = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; };
+			name = Debug;
+		};
+		AB0000000000000000000012 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AB0000000000000000000008;
+			buildSettings = { DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_OPTIMIZATION_LEVEL = "-O"; };
+			name = Release;
+		};
+		AB0000000000000000000026 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AB0000000000000000000009;
+			buildSettings = {};
+			name = Debug;
+		};
+		AB0000000000000000000027 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AB0000000000000000000009;
+			buildSettings = {};
+			name = Release;
+		};
+		AB0000000000000000000036 = {
+			isa = XCBuildConfiguration;
+			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = io.github.markbosky.MacMicMuteTests; SKIP_INSTALL = YES; };
+			name = Debug;
+		};
+		AB0000000000000000000037 = {
+			isa = XCBuildConfiguration;
+			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = io.github.markbosky.MacMicMuteTests; SKIP_INSTALL = YES; };
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AB0000000000000000000010 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AB0000000000000000000011, AB0000000000000000000012, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AB0000000000000000000025 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AB0000000000000000000026, AB0000000000000000000027, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AB0000000000000000000035 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AB0000000000000000000036, AB0000000000000000000037, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AB0000000000000000000001 /* Project object */;
+}

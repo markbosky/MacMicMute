@@ -1,0 +1,31 @@
+# macOS and local editor state
+.DS_Store
+*.swp
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+
+# Xcode and Swift output
+.build/
+.swiftpm/
+build/
+DerivedData/
+*.xcresult/
+*.xcarchive/
+*.dSYM/
+*.app/
+*.dmg
+*.pkg
+
+# Local configuration and signing material
+.env
+.env.*
+*.local.xcconfig
+*.p8
+*.p12
+*.pem
+*.key
+*.cer
+*.mobileprovision
+*.provisionprofile

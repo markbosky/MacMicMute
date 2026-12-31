@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="756" height="221.2" viewBox="0 0 1080 316" role="img" aria-labelledby="title desc">
+  <title id="title">MacMicMute menu bar concept</title>
+  <desc id="desc">In a light menu bar, a microphone with a green dot means unmuted. In a dark menu bar, a slashed microphone with a red dot means muted. Each tooltip identifies the input and next action.</desc>
+  <defs>
+    <linearGradient id="day" x2=".9" y2="1">
+      <stop stop-color="#76b7fd"/><stop offset=".5" stop-color="#d8e9fc"/><stop offset="1" stop-color="#ffd7c4"/>
+    </linearGradient>
+    <linearGradient id="night" x2=".9" y2="1">
+      <stop stop-color="#142351"/><stop offset=".6" stop-color="#5054a9"/><stop offset="1" stop-color="#db829d"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="1" y2=".3">
+      <stop stop-color="#215b9d"/><stop offset="1" stop-color="#a5d8f3"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="1" y2=".3">
+      <stop stop-color="#101a38"/><stop offset="1" stop-color="#484683"/>
+    </linearGradient>
+    <clipPath id="panel"><rect width="530" height="316" rx="24"/></clipPath>
+    <g id="system" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="244" y="21" width="34" height="17" rx="5" stroke-opacity=".55"/>
+      <path d="M282 28v3"/>
+      <rect x="247" y="24" width="24" height="11" rx="2.5" fill="currentColor" stroke="none"/>
+      <path d="M308 24 q14 -12 28 0 M313 29 q9 -8 18 0 M318 34 q4 -4 8 0" stroke-width="4"/>
+      <circle cx="322" cy="37" r="2" fill="currentColor" stroke="none"/>
+      <circle cx="374" cy="27" r="9"/><path d="M381 34l8 8" stroke-width="3.5"/>
+      <text x="416" y="38" font-size="24" font-weight="500" fill="currentColor" stroke="none">9:41 AM</text>
+    </g>
+    <g id="mic" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round">
+      <rect x="170" y="12" width="13" height="23" rx="6.5" fill="currentColor" stroke="none"/>
+      <path d="M165 28a11.5 11.5 0 0 0 23 0 M176.5 40v6 M171 46h11"/>
+    </g>
+    <path id="cursor" d="M207 45l2 35 9-9 7 14 7-4-8-13 13-2z" stroke-linejoin="round" stroke-width="2.5" stroke="white" fill="#101218"/>
+    <path id="ridge" d="M0 150C110 166 133 254 266 238S421 167 530 181V316H0Z"/>
+    <path id="shore" d="M0 279C149 273 233 192 334 219S455 277 530 245V316H0Z"/>
+    <path id="foreground" d="M0 235C115 221 236 361 530 267V316H0Z"/>
+    <rect id="tip" x="28" y="99" width="318" height="87" rx="17"/>
+  </defs>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21">
+    <g clip-path="url(#panel)">
+      <rect width="530" height="316" fill="url(#day)"/>
+      <use xlink:href="#ridge" fill="#9aadd9" opacity=".65"/>
+      <use xlink:href="#shore" fill="url(#lake)"/>
+      <use xlink:href="#foreground" fill="#27588e" opacity=".85"/>
+      <rect width="530" height="60" fill="#f1f8ff" opacity=".78"/>
+      <rect x="147" y="4" width="77" height="52" rx="13" fill="#172841" opacity=".10"/>
+      <g color="#122237"><use xlink:href="#system"/><use xlink:href="#mic"/></g>
+      <circle cx="202" cy="29" r="7" fill="#008750" stroke="#f5fff9" stroke-width="1.5"/>
+      <use xlink:href="#cursor"/>
+      <use xlink:href="#tip" y="5" fill="#1d335e" opacity=".14"/>
+      <use xlink:href="#tip" fill="#f5faff" stroke="#fff"/>
+      <text x="49" y="134" fill="#182339" font-weight="bold">MacBook Pro Microphone</text>
+      <text x="49" y="163" fill="#374861">Unmuted · Click to mute</text>
+    </g>
+    <g transform="translate(550 0)" clip-path="url(#panel)">
+      <rect width="530" height="316" fill="url(#night)"/>
+      <use xlink:href="#ridge" fill="#504982" opacity=".77"/>
+      <use xlink:href="#shore" fill="url(#shade)"/>
+      <use xlink:href="#foreground" fill="#111933" opacity=".85"/>
+      <rect width="530" height="60" fill="#101630" opacity=".72"/>
+      <rect x="147" y="4" width="77" height="52" rx="13" fill="#fff" opacity=".16"/>
+      <g color="#fff"><use xlink:href="#system"/><use xlink:href="#mic"/></g>
+      <path d="M161 15L191 45" stroke="#404663" stroke-width="7" stroke-linecap="round"/>
+      <path d="M161 15L191 45" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="202" cy="29" r="7" fill="#ff6269" stroke="#391826" stroke-width="1.5"/>
+      <use xlink:href="#cursor"/>
+      <use xlink:href="#tip" y="5" fill="#0d1026" opacity=".25"/>
+      <use xlink:href="#tip" fill="#222439" stroke="#656884"/>
+      <text x="49" y="134" fill="#fff" font-weight="bold">MacBook Pro Microphone</text>
+      <text x="49" y="163" fill="#dae0f3">Muted · Click to unmute</text>
+    </g>
+  </g>
+</svg>
