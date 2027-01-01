@@ -22,6 +22,9 @@ A failed change with a reliable fresh state should show that state and explain t
 
 ## Interaction
 
+- Control–Command–M (⌃⌘M) invokes the same action as a primary click. Show the shortcut in the tooltip and beside the menu action. On conflict show “⌃⌘M unavailable” and retain click access. Use the physical ANSI M key.
+- Use a section header for the device name, separate from status and action. Close the menu when the displayed input or state changes to prevent stale commands.
+
 - Act on primary release inside the button. No menu, confirmation, window, sound or focus change on success. Show pressed feedback immediately. Coalesce repeated clicks while a request is outstanding.
 - Right-click or Control-click opens a native context menu without toggling. Show the current device and state, then **Mute** or **Unmute**, **Refresh**, a separator and **Quit MacMicMute**. Disable unavailable actions. Refresh only reads state. Quit leaves the device as it is.
 - For an unsupported device show “This input has no writable mute switch. Choose another input in System Settings → Sound.” An absent name falls back to “Default microphone.”

@@ -17,8 +17,17 @@ Run the following from the repository root.
 
 ```sh
 xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute -destination 'platform=macOS' test
-xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute -configuration Release build
+xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute -configuration Release -derivedDataPath DerivedData build
+bash Scripts/check-release.sh
 ```
+
+To check device capabilities without writing to the input, run the following after the Release build in the [README](README.md).
+
+```sh
+DerivedData/Build/Products/Release/MacMicMute.app/Contents/MacOS/MacMicMute --check-input
+```
+
+The diagnostic reports transport and control availability without printing device names or mute state.
 
 ## Changes
 

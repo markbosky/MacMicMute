@@ -11,6 +11,7 @@ Please include the affected revision, macOS version, general input type and mini
 ## Design boundaries
 
 - Read device-control metadata only. No audio samples, recording sessions, analytics, telemetry, network clients, privileged helpers or global event monitors.
+- Register only Control–Command–M through the system hot key API. Ignore unrelated shortcut identifiers and repeated presses until release. Unregister on quit.
 - Use App Sandbox and Hardened Runtime. The checked-in entitlements request only the sandbox. Reassess any observed permission failure before changing that baseline.
 - Show a confirmed mute state only for the current default input. A device mute indicator cannot guarantee privacy across other inputs, meeting apps or hardware switches.
 - Never unmute on launch, device replacement, wake, quit or error recovery. Keep identifiers out of persistent logs. Treat device names as untrusted plain text.

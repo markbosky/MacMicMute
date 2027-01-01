@@ -26,6 +26,12 @@ Xcode synchronizes the three source folders. The hostless test bundle compiles C
 
 Use an AppKit [status item button](https://developer.apple.com/documentation/appkit/nsstatusitem/button) for direct activation. Retain the item for the app lifetime. Present the contextual menu on demand so a normal click always reaches the button. [LSUIElement](https://developer.apple.com/documentation/bundleresources/information-property-list/lsuielement) configures the agent app.
 
+## Keyboard and rendering
+
+The app delegate owns one Carbon hot key registration for Control–Command–M. The application event handler checks the hot key signature and ID, then accepts one press until release. It never listens to ordinary keyboard events. Registration is renewed on wake and removed on quit. Registration failure leaves the button functional. Both the keyboard and the button call `StatusControl.performPrimaryAction()`.
+
+The status control caches the fixed set of template images. It displays untrusted input names on one line, removes control characters and limits length before display. No device names are used as cache keys.
+
 ## State and ownership
 
 The main actor owns the controller and the UI. Expose a single state value to the renderer. Valid states are checking, ready with a confirmed snapshot, changing with a pending request, and unavailable with a reason. Derive the entire [presentation](DESIGN.md) from that value.
