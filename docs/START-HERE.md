@@ -41,5 +41,5 @@ Repeat on available USB, Bluetooth and virtual inputs. All three remain untested
 ## Distribution
 
 - [x] Review commit metadata, bundle identifier and tracked files.
-- [ ] Verify private vulnerability reporting and the reporting path before the first binary release.
+- [x] Enabled private vulnerability reporting and linked the reporting form in [SECURITY.md](../SECURITY.md).
 - [ ] Before distributing binaries, add an original app icon, sign with Developer ID, verify entitlements, notarize, staple and test a fresh download. Update the README with verified devices, limitations and installation steps.

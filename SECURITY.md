@@ -4,7 +4,7 @@ MacMicMute is in development. There are no supported releases yet.
 
 ## Reporting a vulnerability
 
-Use **Security → Report a vulnerability** on the project’s GitHub repository when available. If private reporting is unavailable, request a private contact channel without including details in a public issue. Never attach recordings, serial numbers, account names, raw system profiles or signing material.
+Use [GitHub’s private reporting form](https://github.com/markbosky/MacMicMute/security/advisories/new) to contact the maintainers. Keep sensitive details out of public issues. Never attach recordings, serial numbers, account names, raw system profiles or signing material.
 
 Please include the affected revision, macOS version, general input type and minimal reproduction steps. Treat an unexpected unmute or a false muted indicator as a privacy issue.
 
