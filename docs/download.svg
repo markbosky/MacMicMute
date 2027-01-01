@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="348" height="64" viewBox="0 0 348 64" role="img" aria-labelledby="title">
+  <title id="title">Download for macOS · DMG</title>
+  <defs>
+    <linearGradient id="button" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#485BCA"/>
+      <stop offset="1" stop-color="#303E9E"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="346" height="62" rx="15" fill="url(#button)" stroke="#7283E9"/>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+    <path d="M35 18v18m-7-7 7 7 7-7M24 38v4q0 3 3 3h16q3 0 3-3v-4"/>
+  </g>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" fill="#fff">
+    <text x="61" y="39" font-size="20" font-weight="bold">Download for macOS</text>
+    <path d="M276 17v30" stroke="#FFFFFF" opacity=".4"/>
+    <text x="291" y="38" font-size="15" font-weight="bold">DMG</text>
+  </g>
+</svg>

@@ -6,38 +6,29 @@
 
 **Click the microphone in your Mac’s menu bar or press <kbd>Control</kbd> + <kbd>Command</kbd> + <kbd>M</kbd> to mute your default microphone.** Click or press again to unmute. The icon changes when your Mac confirms the new state.
 
-MacMicMute is a free, open-source macOS utility. It runs locally without recording audio, changing input volume or sending data over the network.
+<p align="center">
+  <a href="https://github.com/markbosky/MacMicMute/releases/latest/download/MacMicMute.dmg"><img src="docs/download.svg" alt="Download MacMicMute for macOS (.dmg)" width="348"></a><br>
+  <strong>macOS 14 or later · Apple silicon and Intel · Free</strong><br>
+  <a href="https://github.com/markbosky/MacMicMute/releases/latest">Release notes and checksum</a> · <a href="#install-macmicmute">Installation help</a>
+</p>
 
-[![macOS build and tests](https://github.com/markbosky/MacMicMute/actions/workflows/macos.yml/badge.svg)](https://github.com/markbosky/MacMicMute/actions/workflows/macos.yml)
-**macOS 14+** · [MIT license](LICENSE) · [Install](#install-macmicmute) · [Check your microphone](#how-can-i-check-that-my-microphone-is-muted) · [Troubleshooting](#troubleshooting)
+> **First launch** — Apple hasn’t notarized version 0.1.0, so macOS may block it. Read the [first-open instructions](#if-macos-blocks-the-app) before installing.
+
+MacMicMute is an [MIT-licensed](LICENSE), open-source Mac utility. It runs locally without recording audio, changing input volume or sending data over the network.
 
 ![MacMicMute menu bar illustration showing a green dot with a microphone for unmuted and a red dot with a slashed microphone for muted](docs/menu-bar.svg)
 
 ## Install MacMicMute
 
-You’ll need a Mac running **macOS Sonoma 14 or later** and **Xcode 16 or later**. MacMicMute currently builds from source. There’s no signed installer yet.
+1. [Download MacMicMute.dmg](https://github.com/markbosky/MacMicMute/releases/latest/download/MacMicMute.dmg) and double-click it in **Downloads**.
+2. Drag **MacMicMute** onto the **Applications** folder in the window. Wait for the copy to finish, then eject the MacMicMute disk in Finder.
+3. Open **Finder → Applications** and double-click **MacMicMute**. Look for the microphone near the clock. There’s no Dock icon or main window.
 
-### With Xcode
+### If macOS blocks the app
 
-1. [Download the source ZIP](https://github.com/markbosky/MacMicMute/archive/refs/heads/main.zip) and unzip it.
-2. Open **MacMicMute.xcodeproj**. Select the **MacMicMute** scheme and **My Mac**.
-3. Press **⌘R**. Look for the microphone near the clock. MacMicMute has no Dock icon or main window.
-4. To keep the app, stop it in Xcode, choose **Product → Show Build Folder in Finder**, then open **Products → Debug** and copy **MacMicMute.app** to **Applications**. Launch the copy.
+Version 0.1.0 uses an ad hoc signature without an Apple Developer ID. If macOS says it can’t verify the developer, click **Done**. Only proceed if you trust this release and downloaded it from this repository. After trying to open the app, go to **System Settings → Privacy & Security**, scroll to **Security**, and look for **Open Anyway** next to MacMicMute. Confirm the prompt if you choose to open it.
 
-### With Terminal
-
-For a Release build, open Terminal and run the following with Xcode installed in Applications.
-
-```sh
-git clone https://github.com/markbosky/MacMicMute.git
-cd MacMicMute
-export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute \
-  -configuration Release -derivedDataPath DerivedData build
-open DerivedData/Build/Products/Release/MacMicMute.app
-```
-
-The app is in `DerivedData/Build/Products/Release`. You can move it to Applications after quitting it. No package manager or paid developer account is required for a local build.
+If macOS reports malware or a damaged file, stop. Don’t disable Gatekeeper. [Apple’s guide to safely opening Mac apps](https://support.apple.com/en-us/102445) explains the different alerts.
 
 ## How to mute and unmute your Mac microphone
 
@@ -93,4 +84,6 @@ Choose the mic state you want to keep, quit from the menu bar, then move the app
 
 MacMicMute uses Swift, AppKit and Core Audio. It registers one shortcut without monitoring your typing. There are no third-party packages, analytics or audio recordings. Release builds use App Sandbox and Hardened Runtime.
 
-[Contribute](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Report a bug](https://github.com/markbosky/MacMicMute/issues/new/choose) · [Report a security issue privately](SECURITY.md)
+[![macOS build and tests](https://github.com/markbosky/MacMicMute/actions/workflows/macos.yml/badge.svg)](https://github.com/markbosky/MacMicMute/actions/workflows/macos.yml)
+
+[Build from source](CONTRIBUTING.md#build-from-source) · [Contribute](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Report a bug](https://github.com/markbosky/MacMicMute/issues/new/choose) · [Report a security issue privately](SECURITY.md)
