@@ -1,3 +1,4 @@
+import AppKit
 import CoreAudio
 import Foundation
 
@@ -146,7 +147,11 @@ final class CoreAudioInput: InputDevice, @unchecked Sendable {
     func stop(completion: @escaping Reply<Void>) {
         queue.async { [self] in
             detach()
-            DispatchQueue.main.async { completion(()) }
+            // AppKit can wait for a termination reply inside a main-queue task.
+            // Its nested run loop can service a run-loop block, but not that queue.
+            RunLoop.main.perform(inModes: [.common, .default, .modalPanel]) {
+                MainActor.assumeIsolated { completion(()) }
+            }
         }
     }
 
