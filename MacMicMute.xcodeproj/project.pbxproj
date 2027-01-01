@@ -5,7 +5,20 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		AB0000000000000000000016 /* LICENSE in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = AB0000000000000000000015;
+		};
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
+		AB0000000000000000000015 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text;
+			path = LICENSE;
+			sourceTree = "<group>";
+		};
 		AB0000000000000000000008 = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.xcconfig;
@@ -85,7 +98,7 @@
 /* Begin PBXGroup section */
 		AB0000000000000000000002 = {
 			isa = PBXGroup;
-			children = (AB0000000000000000000004, AB0000000000000000000005, AB0000000000000000000006, AB0000000000000000000007, AB0000000000000000000003, );
+			children = (AB0000000000000000000004, AB0000000000000000000005, AB0000000000000000000006, AB0000000000000000000007, AB0000000000000000000015, AB0000000000000000000003, );
 			sourceTree = "<group>";
 		};
 		AB0000000000000000000003 = {
@@ -153,7 +166,7 @@
 		AB0000000000000000000024 = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = ();
+			files = (AB0000000000000000000016 /* LICENSE in Resources */, );
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AB0000000000000000000034 = {

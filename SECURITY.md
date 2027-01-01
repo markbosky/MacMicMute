@@ -1,6 +1,6 @@
 # Security and privacy
 
-MacMicMute is in development. There are no supported releases yet.
+Please report issues against the [latest release](https://github.com/markbosky/MacMicMute/releases/latest). Version 0.1.0 is ad hoc signed and has no Apple notarization. Download only from this repository. The SHA-256 file can help detect a corrupted download.
 
 ## Reporting a vulnerability
 

@@ -1,6 +1,6 @@
 # Implementation status
 
-The native app and its hostless tests are implemented. See [build and run](../README.md), [architecture](ARCHITECTURE.md) and [interaction design](DESIGN.md). Local builds use ad hoc signing. No signed distribution build has been published.
+The native app and its hostless tests are implemented. See [build and run](../README.md), [architecture](ARCHITECTURE.md) and [interaction design](DESIGN.md). Version 0.1.0 ships as a universal DMG. The app uses ad hoc signing without Developer ID or Apple notarization.
 
 ## Verified locally
 
@@ -49,4 +49,5 @@ Repeat on available USB, Bluetooth and virtual inputs. All three remain untested
 
 - [x] Review commit metadata, bundle identifier and tracked files.
 - [x] Enabled private vulnerability reporting and linked the reporting form in [SECURITY.md](../SECURITY.md).
-- [ ] Before distributing binaries, sign with Developer ID, verify entitlements, notarize, staple and test a fresh download. Update the README with verified devices, limitations and installation steps.
+- [x] Packaged the universal app, MIT license and Applications shortcut. Verified a copy from the mounted DMG on Apple silicon.
+- [ ] For a notarized release, sign with Developer ID, verify entitlements, notarize, staple and test a fresh download.
