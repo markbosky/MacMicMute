@@ -3,10 +3,24 @@ import Carbon.HIToolbox
 import Testing
 
 @MainActor
+private final class FakeShortcut: ShortcutRegistration {
+    var available = true
+    var registrations = 0
+    var removals = 0
+
+    func register() -> Bool {
+        registrations += 1
+        return available
+    }
+    func unregister() { removals += 1 }
+}
+
+@MainActor
 private final class FakeInput: InputDevice {
     var observers: [Reply<Reading>] = []
     var writes: [(Bool, Snapshot)] = []
     var submission: Reply<Submission>?
+    var permit: WritePermit?
     var finalRead: Reply<Reading>?
     var stopped = false
 
@@ -18,8 +32,9 @@ private final class FakeInput: InputDevice {
         observers.last?(reading)
     }
 
-    func setMuted(_ muted: Bool, expecting: Snapshot, completion: @escaping Reply<Submission>) {
+    func setMuted(_ muted: Bool, expecting: Snapshot, permit: WritePermit, completion: @escaping Reply<Submission>) {
         writes.append((muted, expecting))
+        self.permit = permit
         submission = completion
     }
 
@@ -45,7 +60,7 @@ struct MicControllerTests {
     init() {
         let fake = FakeInput()
         self.fake = fake
-        controller = MicController(device: fake, timeout: .zero)
+        controller = MicController(device: fake, readbackDelay: .zero)
         controller.refresh()
     }
 
@@ -84,6 +99,7 @@ struct MicControllerTests {
         fake.emit(.ready(input(false)))
         controller.toggle(input(false))
         fake.emit(.routeChanged)
+        #expect(fake.permit?.isValid == false)
         #expect(controller.state == .checking)
         fake.emit(.ready(input(false, generation: 2)))
         fake.submission?(.submitted)
@@ -154,9 +170,9 @@ struct MicControllerTests {
     @Test func rejectedWriteShowsFreshStateAndReason() {
         fake.emit(.ready(input(false)))
         controller.toggle(input(false))
-        fake.submission?(.rejected(.ready(input(false)), reason: "Denied"))
+        fake.submission?(.rejected(.ready(input(false)), reason: "Denied."))
         #expect(controller.state == .ready(input(false)))
-        #expect(controller.notice == "Denied")
+        #expect(controller.notice == "Denied. Microphone is unmuted.")
         fake.emit(.ready(input(true)))
         #expect(controller.notice == nil)
     }
@@ -188,7 +204,7 @@ struct MicControllerTests {
         #expect(Presentation(controller.state).action == .refresh)
     }
 
-    @Test(arguments: [InputIssue.noInput, .unsupported, .readOnly, .denied, .unreadable, .observationFailed])
+    @Test(arguments: [InputIssue.noInput, .unsupported, .readOnly, .denied, .unreadable, .observationFailed, .timedOut])
     func unavailableCannotToggle(issue: InputIssue) {
         fake.emit(.unavailable(issue, name: nil))
         controller.toggle(input(true))
@@ -215,7 +231,8 @@ struct MicControllerTests {
     let duplicate = Snapshot(token: InputToken(id: 8, generation: 1), name: "Test mic", muted: false)
     for reading in [Reading.ready(input(true)), .ready(duplicate), .ready(input(false, generation: 2)),
                     .routeChanged, .unavailable(.denied, name: nil)] {
-        let result = submitChange(to: true, expecting: input(false), read: { reading }, write: { writes.append($0) })
+        let result = submitChange(to: true, expecting: input(false), permit: WritePermit(expires: .now + .seconds(2)),
+                                  read: { reading }, write: { writes.append($0) })
         guard case .rejected = result else { Issue.record("Stale command accepted"); return }
     }
     #expect(writes.isEmpty)
@@ -224,7 +241,7 @@ struct MicControllerTests {
 @Test func deniedWriteReadsAgainWithoutRetry() {
     var reads = 0
     var writes = [Bool]()
-    let result = submitChange(to: true, expecting: input(false)) {
+    let result = submitChange(to: true, expecting: input(false), permit: WritePermit(expires: .now + .seconds(2))) {
         reads += 1
         return .ready(input(false))
     } write: {
@@ -296,7 +313,7 @@ struct MicControllerTests {
 func preflightSubmitsExactlyOneExplicitValue(muted: Bool) {
     var writes = [Bool]()
     let current = input(muted)
-    let result = submitChange(to: !muted, expecting: current,
+    let result = submitChange(to: !muted, expecting: current, permit: WritePermit(expires: .now + .seconds(2)),
                               read: { .ready(current) }, write: { writes.append($0) })
     guard case .submitted = result else {
         Issue.record("Valid command was rejected")
@@ -317,7 +334,8 @@ func preflightSubmitsExactlyOneExplicitValue(muted: Bool) {
     let device = FakeInput()
     let controller = MicController(device: device)
     let button = NSButton()
-    let control = StatusControl(button: button, controller: controller, shortcutActive: true)
+    let registration = FakeShortcut()
+    let control = StatusControl(button: button, controller: controller, shortcut: registration)
     let shortcut = GlobalShortcut { control.performPrimaryAction() }
     let menu = NSMenu()
     controller.refresh()
@@ -343,7 +361,8 @@ func preflightSubmitsExactlyOneExplicitValue(muted: Bool) {
     device.emit(.ready(input(false)))
     #expect(button.toolTip?.contains("Unmuted · Click to mute") == true)
     #expect(button.image === initialImage)
-    control.shortcutActive = false
+    registration.available = false
+    control.renewShortcut()
     control.menuNeedsUpdate(menu)
     #expect(menu.item(withTitle: "Mute")?.keyEquivalent == "")
     #expect(button.toolTip?.contains("⌃⌘M unavailable") == true)
@@ -386,7 +405,7 @@ func preflightSubmitsExactlyOneExplicitValue(muted: Bool) {
     let fake = FakeInput()
     let controller = MicController(device: fake)
     let button = NSButton(frame: NSRect(x: 0, y: 0, width: 112, height: 22))
-    let control = StatusControl(button: button, controller: controller, shortcutActive: true)
+    let control = StatusControl(button: button, controller: controller, shortcut: FakeShortcut())
     let badge = try #require(button.subviews.compactMap { $0 as? StatusBadge }.first)
     controller.refresh()
     fake.emit(.ready(input(false)))
@@ -403,7 +422,7 @@ func preflightSubmitsExactlyOneExplicitValue(muted: Bool) {
     #expect(button.accessibilityHelp()?.contains("Mute. Control Command M") == true)
     #expect(fake.writes.isEmpty)
     button.performClick(nil)
-    #expect(button.title == "Checking…")
+    #expect(button.title == "Muting…")
     #expect(button.accessibilityValue() as? String == "Test mic, Muting…")
     fake.submission?(.submitted)
     fake.emit(.ready(input(true)))
@@ -485,7 +504,7 @@ func preflightSubmitsExactlyOneExplicitValue(muted: Bool) {
     #expect(button.title == "Unmuted" && button.image == nil)
     #expect(button.imagePosition == .noImage)
     button.performClick(nil)
-    #expect(button.title == "Checking…" && button.image == nil)
+    #expect(button.title == "Muting…" && button.image == nil)
     fake.submission?(.submitted)
     fake.emit(.ready(input(true)))
     #expect(button.title == "Muted" && width < before)
@@ -495,4 +514,234 @@ func preflightSubmitsExactlyOneExplicitValue(muted: Bool) {
     fake.emit(.unavailable(.noInput, name: nil))
     #expect(button.title == "No input" && button.image == nil)
     #expect(fake.writes.count == 1)
+}
+
+@Test(arguments: [true, false])
+func preflightCannotWriteAfterExpiryOrCancellation(expired: Bool) {
+    let permit = WritePermit(expires: expired ? .now : .now + .seconds(2))
+    let result = submitChange(to: false, expecting: input(true), permit: permit) {
+        if !expired { permit.cancel() }
+        return .ready(input(true))
+    } write: { _ in Issue.record("Stale unmute reached the driver") }
+    guard case .rejected = result else { Issue.record("Stale permit accepted"); return }
+}
+
+@MainActor
+@Test(arguments: ["initial", "submission", "readback"])
+func unresponsiveDeviceOffersRefreshAndIgnoresLateResults(stage: String) async throws {
+    let fake = FakeInput()
+    // Exercise the real two-second budget. Other AppKit tests can occupy
+    // the main actor for longer than a short synthetic timeout.
+    let controller = MicController(device: fake, readbackDelay: .zero)
+    controller.refresh()
+    if stage != "initial" {
+        fake.emit(.ready(input(true)))
+        controller.toggle(input(true))
+        if stage == "readback" { fake.submission?(.submitted) }
+    }
+    let limit = ContinuousClock.now + .seconds(6)
+    while controller.state != .unavailable(.timedOut, name: nil) && ContinuousClock.now < limit {
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(controller.state == .unavailable(.timedOut, name: nil))
+    #expect(controller.notice?.contains("unknown") == true)
+    #expect(Presentation(controller.state).action == .refresh)
+    #expect(fake.permit?.isValid != true)
+    #expect((fake.finalRead != nil) == (stage == "readback"))
+    fake.submission?(.submitted)
+    fake.finalRead?(.ready(input(true)))
+    #expect(controller.state == .unavailable(.timedOut, name: nil))
+    controller.refresh()
+    fake.emit(.ready(input(false, generation: 2)))
+    fake.observers[0](.ready(input(true)))
+    #expect(controller.state == .ready(input(false, generation: 2)))
+    #expect(fake.writes.count == (stage == "initial" ? 0 : 1))
+}
+
+@MainActor
+@Test func quitRevokesQueuedUnmute() {
+    let fake = FakeInput()
+    let controller = MicController(device: fake)
+    controller.refresh()
+    fake.emit(.ready(input(true)))
+    controller.toggle(input(true))
+    #expect(fake.permit?.isValid == true)
+    controller.stop { _ in }
+    #expect(fake.permit?.isValid == false)
+    fake.submission?(.submitted)
+    #expect(controller.state == .checking)
+}
+
+@MainActor
+@Test func warningSurvivesRouteBurstWithoutRepeatedSpeech() throws {
+    _ = NSApplication.shared
+    let fake = FakeInput()
+    let controller = MicController(device: fake)
+    let button = NSButton()
+    let control = StatusControl(button: button, controller: controller)
+    var messages = [String]()
+    control.announce = { messages.append($0) }
+    controller.refresh()
+    fake.emit(.ready(input(true)))
+    for generation in 2...5 {
+        fake.emit(.routeChanged)
+        if generation > 2 {
+            #expect(controller.notice?.contains("Check your meeting app") == true)
+            #expect(Presentation(controller.state).badge == nil)
+        }
+        fake.emit(.ready(input(false, generation: UInt64(generation))))
+        #expect(controller.notice?.contains("unmuted") == true)
+        #expect(button.toolTip?.contains("Check your meeting app") == true)
+    }
+    let warning = try #require(controller.notice)
+    #expect(messages == [warning])
+    let menu = NSMenu()
+    control.menuNeedsUpdate(menu)
+    #expect(menu.item(withTitle: "Check your meeting app.") != nil)
+    controller.refresh()
+    fake.emit(.ready(input(false, generation: 6)))
+    #expect(controller.notice == nil)
+    #expect(messages.count == 1)
+    #expect(fake.writes.isEmpty)
+}
+
+@MainActor
+@Test func timeoutAcceptsFreshObservationsWithoutRetryingTheWrite() async throws {
+    let fake = FakeInput()
+    let controller = MicController(device: fake, operationTimeout: .zero)
+    controller.refresh()
+    fake.emit(.ready(input(true)))
+    controller.toggle(input(true))
+    let limit = ContinuousClock.now + .seconds(2)
+    while controller.state == .changing(input(true)) && ContinuousClock.now < limit { await Task.yield() }
+    #expect(controller.state == .unavailable(.timedOut, name: nil))
+    fake.emit(.ready(input(false)))
+    fake.submission?(.rejected(.ready(input(true)), reason: "Late result"))
+    #expect(controller.state == .ready(input(false)))
+    #expect(controller.notice?.contains("unmuted") == true)
+    #expect(fake.writes.count == 1)
+}
+
+@MainActor
+@Test func interruptedWarningSurvivesNoInputAndAnotherRebind() {
+    let fake = FakeInput()
+    let controller = MicController(device: fake)
+    controller.refresh()
+    fake.emit(.ready(input(true)))
+    controller.toggle(input(true))
+    fake.submission?(.submitted)
+    fake.emit(.routeChanged)
+    fake.emit(.unavailable(.noInput, name: nil))
+    #expect(controller.notice?.contains("unknown") == true)
+    for generation in 3...4 {
+        controller.rebind()
+        fake.emit(.ready(input(true, generation: UInt64(generation))))
+        #expect(controller.notice?.contains("previous microphone") == true)
+        #expect(controller.notice?.contains("now muted") == true)
+    }
+    #expect(fake.writes.count == 1)
+}
+
+@MainActor
+@Test func changeDuringPointerPressCannotReverseTheIntendedAction() {
+    _ = NSApplication.shared
+    let fake = FakeInput()
+    let controller = MicController(device: fake)
+    let control = StatusControl(button: NSButton(), controller: controller)
+    control.announce = { _ in }
+    controller.refresh()
+    fake.emit(.ready(input(false)))
+    control.beginPress(control: false)
+    fake.emit(.ready(input(true)))
+    control.endPress(control: false)
+    control.beginPress(control: false)
+    fake.emit(.routeChanged)
+    fake.emit(.ready(input(true, generation: 2)))
+    control.endPress(control: false)
+    #expect(fake.writes.isEmpty)
+    control.beginPress(control: false)
+    #expect(fake.writes.isEmpty)
+    control.endPress(control: false)
+    control.endPress(control: false)
+    #expect(fake.writes.map(\.0) == [false])
+}
+
+@MainActor
+@Test func speechIncludesFreshStateAndNeverAnnouncesPendingAsSuccess() throws {
+    _ = NSApplication.shared
+    let fake = FakeInput()
+    let controller = MicController(device: fake)
+    let button = NSButton()
+    let control = StatusControl(button: button, controller: controller)
+    var messages = [String]()
+    control.announce = { messages.append($0) }
+    controller.refresh()
+    fake.emit(.ready(input(true)))
+    control.performPrimaryAction()
+    #expect(Presentation(controller.state).compactStatus == "Unmuting…")
+    #expect(messages.isEmpty)
+    fake.submission?(.rejected(.ready(input(false)), reason: "No change was sent."))
+    #expect(messages == ["No change was sent. Microphone is unmuted."])
+    control.performPrimaryAction()
+    fake.submission?(.submitted)
+    fake.emit(.ready(input(true)))
+    fake.emit(.ready(input(true)))
+    fake.emit(.ready(input(false)))
+    #expect(messages.suffix(2) == ["Microphone muted.", "Microphone unmuted."])
+    #expect(messages.count == 3)
+    control.increaseContrast = true
+    let badge = try #require(button.subviews.compactMap { $0 as? StatusBadge }.first)
+    #expect(badge.increaseContrast && !badge.isHidden)
+    #expect(button.accessibilityValue() as? String == "Test mic, Unmuted")
+    #expect(messages.count == 3)
+}
+
+@MainActor
+@Test func shortcutToggleReleasesAndRestoresWithoutTouchingMic() throws {
+    _ = NSApplication.shared
+    let suite = "MacMicMuteTests." + UUID().uuidString
+    let prefs = try #require(UserDefaults(suiteName: suite))
+    defer { prefs.removePersistentDomain(forName: suite) }
+    let fake = FakeInput()
+    let controller = MicController(device: fake)
+    let button = NSButton()
+    let hotkey = FakeShortcut()
+    let control = StatusControl(button: button, controller: controller, shortcut: hotkey, preferences: prefs)
+    var messages = [String]()
+    control.announce = { messages.append($0) }
+    controller.refresh()
+    fake.emit(.ready(input(false)))
+    let menu = NSMenu()
+    menu.autoenablesItems = false
+    control.menuNeedsUpdate(menu)
+    let title = "Keyboard Shortcut (⌃⌘M)"
+    let option = try #require(menu.item(withTitle: title))
+    #expect(option.state == .on && option.isEnabled)
+    #expect(option.accessibilityLabel()?.contains("Control Command M") == true)
+    #expect(hotkey.registrations == 1 && control.shortcutActive)
+    menu.performActionForItem(at: menu.index(of: option))
+    #expect(!control.shortcutActive && !control.shortcutEnabled)
+    #expect(hotkey.removals == 1)
+    control.renewShortcut() // wake
+    control.menuNeedsUpdate(menu)
+    #expect(menu.item(withTitle: title)?.state == .off)
+    #expect(menu.item(withTitle: "Mute")?.keyEquivalent == "")
+    #expect(menu.item(withTitle: "⌃⌘M unavailable") == nil)
+    #expect(button.toolTip?.contains("⌃⌘M") == false)
+    #expect(button.accessibilityHelp()?.contains("Control Command M") == false)
+    let restored = StatusControl(button: NSButton(), controller: MicController(device: FakeInput()),
+                                 shortcut: hotkey, preferences: prefs)
+    #expect(!restored.shortcutEnabled && hotkey.registrations == 1)
+    hotkey.available = false
+    menu.performActionForItem(at: menu.indexOfItem(withTitle: title))
+    #expect(control.shortcutEnabled && !control.shortcutActive)
+    #expect(messages.count == 1 && messages[0].contains("unavailable"))
+    #expect(button.toolTip?.contains("⌃⌘M unavailable") == true)
+    hotkey.available = true
+    control.renewShortcut()
+    #expect(control.shortcutActive && hotkey.registrations == 3)
+    control.menuNeedsUpdate(menu)
+    #expect(menu.item(withTitle: "Mute")?.keyEquivalent == "m")
+    #expect(prefs.object(forKey: "shortcutDisabled") == nil)
+    #expect(fake.writes.isEmpty)
 }

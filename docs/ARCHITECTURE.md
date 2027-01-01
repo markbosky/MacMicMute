@@ -1,6 +1,6 @@
 # Architecture
 
-One native macOS process owns a menu bar button and observes the current default input. The first release targets Swift 6 and macOS 14+. It needs no window, Dock icon, background helper or package manager. The only saved preference is an optional icon style in local UserDefaults. Microphone state is always read from the device.
+One native macOS process owns a menu bar button and observes the current default input. It targets Swift 6 and macOS 14+. It needs no main window, Dock icon, background helper or package manager. Local UserDefaults store only a nondefault icon style and whether the user disabled the keyboard shortcut. Microphone state is always read from the device.
 
 ## Components
 
@@ -28,7 +28,7 @@ Use an AppKit [status item button](https://developer.apple.com/documentation/app
 
 ## Keyboard and rendering
 
-The app delegate owns one Carbon hot key registration for Control–Command–M. The application event handler checks the hot key signature and ID, then accepts one press until release. It never listens to ordinary keyboard events. Registration is renewed on wake and removed on quit. Registration failure leaves the button functional. Both the keyboard and the button call `StatusControl.performPrimaryAction()`.
+The app delegate owns one Carbon hot key registration for Control–Command–M. The application event handler checks the hot key signature and ID, then accepts one press until release. It never listens to ordinary keyboard events. The status control registers on launch and wake only when enabled. Disabling or quitting releases the registration. A conflict leaves the preference and button functional. Both keyboard and button call `StatusControl.performPrimaryAction()`. A pointer press captures the displayed action and any intervening state change cancels that press.
 
 The status control caches the fixed set of template images. It displays untrusted input names on one line, removes control characters and limits length before display. No device names are used as cache keys.
 
@@ -45,10 +45,12 @@ Use one serial queue in the adapter for hardware operations. Listener blocks enq
 1. Observe and read [the default input](https://developer.apple.com/documentation/coreaudio/kaudiohardwarepropertydefaultinputdevice) on the system object, global scope, main element. Handle unknown IDs, removal and read errors.
 2. On that device, check for [the mute property](https://developer.apple.com/documentation/coreaudio/kaudiodevicepropertymute) on **input scope, main element**. Check existence and writability separately. Subscribe before the initial read, then recheck the route. Validate status codes, data size and the UInt32 value. Only 0 and 1 map to unmuted and muted.
 3. A ready click requests the opposite of the **displayed** value. Recheck the token, current default, property and current value immediately before writing. If the value or device changed, refresh and explain. Never invert a newer value or transfer a click to another device.
-4. Issue at most one write for that click. A [successful setter return](https://developer.apple.com/documentation/coreaudio/audioobjectsetpropertydata(_:_:_:_:_:_:)) can precede the change. Wait for a [listener notification](https://developer.apple.com/documentation/coreaudio/audioobjectaddpropertylistenerblock(_:_:_:_:)) and read back on the same device. Allow unrelated callbacks. Use a one-shot deadline, initially one second, for a final read if confirmation is delayed.
+4. Issue at most one write for that click. A [successful setter return](https://developer.apple.com/documentation/coreaudio/audioobjectsetpropertydata(_:_:_:_:_:_:)) can precede the change. Wait for a [listener notification](https://developer.apple.com/documentation/coreaudio/audioobjectaddpropertylistenerblock(_:_:_:_:)) and read back on the same device. Allow unrelated callbacks. Request a final read one second after submission if confirmation is delayed.
 5. Confirm only the observed value on the still-current route. For a mismatch, show the actual state and the failed action. For an unreadable result, show unknown. Continue observing late events. Never automatically retry a write or undo an external change.
 
-The route check and device write cannot be atomic. If the route changes during a write, discard the pending result, rebind and indicate that the previous input may have changed. Do not silently apply mute to the new microphone. Warn if a previously muted input loses confirmation or the replacement is unmuted. Multiple route events must preserve a pending interruption warning.
+Initial observation and each change have a two-second deadline independent of the driver queue. The change deadline includes preflight, submission and readback. A revocable permit checks expiry immediately before writing. Timeout invalidates queued work and late completions, displays unknown and offers Refresh. Current observation callbacks can still restore confirmed status. No timer runs while idle.
+
+The route check and device write cannot be atomic. A write already inside Core Audio can still take effect. If the route changes during a write, discard the pending result, rebind and indicate that the previous input may have changed. Do not silently apply mute to the new microphone. Warn if a previously muted input loses confirmation or the replacement is unmuted. Preserve warnings across automatic rebinds, including temporary disconnections. An explicit refresh or new toggle acknowledges a previous warning.
 
 ## Lifetime and scope
 

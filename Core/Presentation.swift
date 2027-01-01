@@ -41,13 +41,14 @@ struct Presentation {
             if case .changing(let input) = state {
                 name = input.name
                 status = input.muted ? "Unmuting…" : "Muting…"
+                compactStatus = status
             } else {
                 name = fallback
                 status = "Checking microphone…"
+                compactStatus = "Checking…"
             }
             symbol = "ellipsis"
             badge = nil
-            compactStatus = "Checking…"
             action = .none
             detail = nil
         case .unavailable(let issue, let deviceName):
@@ -72,6 +73,9 @@ struct Presentation {
             case .observationFailed:
                 status = "Mute status unknown"
                 detail = "Couldn’t monitor microphone changes."
+            case .timedOut:
+                status = "Mute status unknown"
+                detail = "The microphone didn’t respond in time. Choose Refresh to check again."
             }
         }
     }

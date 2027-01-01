@@ -7,7 +7,7 @@ enum IconStyle: String, CaseIterable {
         switch self {
         case .automatic: "Automatic"
         case .dots: "Classic Dots"
-        case .shapes: "Circle & X (Color Blind)"
+        case .shapes: "Circle & X"
         case .text: "Icon & Text"
         case .textOnly: "Text Only"
         }
@@ -22,6 +22,16 @@ final class StatusControl: NSObject, NSMenuDelegate {
     private let menu = NSMenu()
     private let feedback = FeedbackPanel()
     private var previous: MicState = .checking
+    private var lastNotice: String?
+    private var lastStatus: String?
+    private var pressedAction: Presentation.Action?
+    private var controlPressed = false
+    var announce: (String) -> Void = { text in
+        NSAccessibility.post(element: NSApplication.shared, notification: .announcementRequested, userInfo: [
+            .announcement: text,
+            .priority: NSAccessibilityPriorityLevel.high.rawValue
+        ])
+    }
     // Cache only the two confirmed microphone icons.
     private var images: [String: NSImage] = [:]
 
@@ -31,6 +41,10 @@ final class StatusControl: NSObject, NSMenuDelegate {
     private let setWidth: (CGFloat) -> Void
     private static let styleKey = "iconStyle"
     private(set) var style: IconStyle
+    var increaseContrast: Bool {
+        get { badge.increaseContrast }
+        set { badge.increaseContrast = newValue }
+    }
     var differentiateWithoutColor = false {
         didSet {
             if style == .automatic && oldValue != differentiateWithoutColor { updateButton() }
@@ -64,22 +78,47 @@ final class StatusControl: NSObject, NSMenuDelegate {
         item.submenu = submenu
     }
 
-    var shortcutActive: Bool {
-        didSet { if oldValue != shortcutActive { updateButton() } }
+    private static let shortcutDisabledKey = "shortcutDisabled"
+    private let shortcut: (any ShortcutRegistration)?
+    private(set) var shortcutEnabled: Bool
+    private(set) var shortcutActive = false
+
+    // A conflict must not overwrite the user's preference. A disabled shortcut
+    // never registers, including when the machine wakes.
+    func renewShortcut() {
+        if shortcutActive { shortcut?.unregister() }
+        shortcutActive = shortcutEnabled && shortcut?.register() == true
+        updateButton()
     }
 
-    init(button: NSButton, controller: MicController, shortcutActive: Bool = false,
+    @objc private func toggleShortcut() {
+        shortcutEnabled.toggle()
+        if shortcutEnabled {
+            preferences?.removeObject(forKey: Self.shortcutDisabledKey)
+        } else {
+            preferences?.set(true, forKey: Self.shortcutDisabledKey)
+        }
+        renewShortcut()
+        if shortcutEnabled && !shortcutActive {
+            let message = "Control Command M is unavailable. Check for a shortcut conflict."
+            feedback.show(message, below: button)
+            announce(message)
+        }
+    }
+
+    init(button: NSButton, controller: MicController, shortcut: (any ShortcutRegistration)? = nil,
          preferences: UserDefaults? = nil, setWidth: @escaping (CGFloat) -> Void = { _ in }) {
         self.preferences = preferences
         self.setWidth = setWidth
         style = preferences?.string(forKey: Self.styleKey).flatMap(IconStyle.init(rawValue:)) ?? .dots
-        self.shortcutActive = shortcutActive
+        self.shortcut = shortcut
+        shortcutEnabled = preferences?.bool(forKey: Self.shortcutDisabledKey) != true
         self.button = button
         self.controller = controller
         super.init()
         button.target = self
         button.action = #selector(activate)
-        button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        button.sendAction(on: [.leftMouseDown, .leftMouseUp, .rightMouseUp])
         button.imagePosition = .imageOnly
         button.setAccessibilityLabel("Default microphone")
         button.setAccessibilityCustomActions([
@@ -89,15 +128,31 @@ final class StatusControl: NSObject, NSMenuDelegate {
         menu.autoenablesItems = false
         badge.install(in: button)
         controller.onUpdate = { [weak self] in self?.render() }
-        updateButton()
+        renewShortcut()
     }
 
     @objc private func activate() {
-        if let event = NSApp.currentEvent,
-           event.type == .rightMouseUp || (event.type == .leftMouseUp && event.modifierFlags.contains(.control)) {
-            showMenu()
-            return
+        if let event = NSApp.currentEvent {
+            switch event.type {
+            case .leftMouseDown: beginPress(control: event.modifierFlags.contains(.control))
+            case .leftMouseUp: endPress(control: event.modifierFlags.contains(.control))
+            case .rightMouseUp: showMenu()
+            default: performPrimaryAction() // Keyboard or accessibility press
+            }
+        } else {
+            performPrimaryAction()
         }
+    }
+
+    func beginPress(control: Bool) {
+        controlPressed = control
+        pressedAction = Presentation(controller.state).action
+    }
+
+    func endPress(control: Bool) {
+        defer { pressedAction = nil; controlPressed = false }
+        if controlPressed || control { showMenu(); return }
+        guard let pressedAction, pressedAction == Presentation(controller.state).action else { return }
         performPrimaryAction()
     }
 
@@ -157,22 +212,33 @@ final class StatusControl: NSObject, NSMenuDelegate {
             action.representedObject = snapshot
             action.target = self
         }
-        if !shortcutActive {
+        if shortcutEnabled && !shortcutActive {
             menu.addItem(withTitle: "\(GlobalShortcut.label) unavailable", action: nil, keyEquivalent: "").isEnabled = false
         }
         let refreshItem = menu.addItem(withTitle: "Refresh", action: #selector(refresh), keyEquivalent: "r")
         refreshItem.image = statusSymbol("arrow.clockwise")
         refreshItem.target = self
         refreshItem.isEnabled = view.action != .none
+        menu.addItem(.separator())
         addStyleMenu(to: menu)
+        let option = menu.addItem(withTitle: "Keyboard Shortcut (\(GlobalShortcut.label))",
+                                  action: #selector(toggleShortcut), keyEquivalent: "")
+        option.target = self
+        option.state = shortcutEnabled ? .on : .off
+        option.setAccessibilityLabel("Keyboard Shortcut, Control Command M")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit MacMicMute", action: #selector(NSApplication.terminate(_:)),
                      keyEquivalent: "q").target = NSApp
     }
 
+    private func shortcutHint(_ label: String) -> String? {
+        guard shortcutEnabled else { return nil }
+        return shortcutActive ? label : "\(label) unavailable"
+    }
+
     private func updateButton() {
         let view = Presentation(controller.state)
-        let shortcut = shortcutActive ? GlobalShortcut.label : "\(GlobalShortcut.label) unavailable"
+        let shortcut = shortcutHint(GlobalShortcut.label)
         let tooltip = [view.help, controller.notice, shortcut].compactMap { $0 }.joined(separator: "\n")
         let style = effectiveStyle
         let showsStatusText = style == .text || style == .textOnly
@@ -201,30 +267,38 @@ final class StatusControl: NSObject, NSMenuDelegate {
         }
         button.toolTip = tooltip
         button.setAccessibilityValue("\(view.name), \(view.status)")
-        let spokenShortcut = shortcutActive ? "Control Command M" : "Control Command M unavailable"
+        let spokenShortcut = shortcutHint("Control Command M")
         let action = view.actionTitle.isEmpty ? nil : view.actionTitle
         button.setAccessibilityHelp([action, view.detail, controller.notice, spokenShortcut]
             .compactMap { $0 }.joined(separator: ". "))
     }
 
     private func render() {
+        // Invalidate even if the input switches away and back during one press.
+        pressedAction = nil
         if menuIsOpen && previous != controller.state { menu.cancelTracking() }
         updateButton()
-        let view = Presentation(controller.state)
-        feedback.hide()
+        defer { previous = controller.state }
         if let message = controller.notice {
             feedback.show(message, below: button)
-            announce(message)
-        } else if case .ready = controller.state, previous != .checking, previous != controller.state {
-            announce("\(view.name), \(view.status)")
+        } else {
+            feedback.hide()
         }
-        previous = controller.state
-    }
-
-    private func announce(_ text: String) {
-        NSAccessibility.post(element: NSApplication.shared, notification: .announcementRequested, userInfo: [
-            .announcement: text,
-            .priority: NSAccessibilityPriorityLevel.high.rawValue
-        ])
+        // Ignore intermediate rebinds when deciding whether to speak again.
+        if controller.state == .checking { return }
+        let view = Presentation(controller.state)
+        if let message = controller.notice {
+            if message != lastNotice { announce(message) }
+        } else if lastStatus != nil && view.status != lastStatus {
+            switch controller.state {
+            case .ready(let input):
+                announce(input.muted ? "Microphone muted." : "Microphone unmuted.")
+            case .unavailable:
+                announce("Mute status unknown. Check your meeting app.")
+            default: break
+            }
+        }
+        lastStatus = view.status
+        lastNotice = controller.notice
     }
 }

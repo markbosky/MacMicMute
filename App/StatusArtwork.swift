@@ -23,6 +23,9 @@ func paddedSymbol(_ name: String) -> NSImage? {
 
 final class StatusBadge: NSView {
     var usesDots = false
+    var increaseContrast = false {
+        didSet { needsDisplay = true }
+    }
     var shape: Presentation.Badge? {
         didSet {
             isHidden = shape == nil
@@ -52,7 +55,7 @@ final class StatusBadge: NSView {
             let circle = NSBezierPath(ovalIn: bounds.insetBy(dx: 1.5, dy: 1.5))
             (shape == .circle ? NSColor.systemGreen : NSColor.systemRed).setFill()
             circle.fill()
-            circle.lineWidth = 1
+            circle.lineWidth = increaseContrast ? 2 : 1
             circle.stroke()
         } else {
             let cross = NSBezierPath()
@@ -64,7 +67,7 @@ final class StatusBadge: NSView {
             cross.lineWidth = 4
             cross.stroke()
             NSColor.systemRed.setStroke()
-            cross.lineWidth = 2.25
+            cross.lineWidth = increaseContrast ? 1.5 : 2.25
             cross.stroke()
         }
     }

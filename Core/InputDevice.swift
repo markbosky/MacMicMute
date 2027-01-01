@@ -25,7 +25,7 @@ struct Snapshot: Equatable, Sendable {
 }
 
 enum InputIssue: Error, Equatable, Sendable {
-    case noInput, unsupported, readOnly, denied, unreadable, observationFailed
+    case noInput, unsupported, readOnly, denied, unreadable, observationFailed, timedOut
 }
 
 enum Reading: Equatable, Sendable {
@@ -41,19 +41,37 @@ enum Submission: Sendable {
 
 typealias Reply<Value> = @MainActor @Sendable (Value) -> Void
 
+// A driver can stall during preflight. Never let a queued click start a write
+// after its deadline, a refresh or quit. No lock is held across a driver call.
+final class WritePermit: @unchecked Sendable {
+    private let expires: ContinuousClock.Instant
+    private let lock = NSLock()
+    private var cancelled = false
+
+    init(expires: ContinuousClock.Instant) { self.expires = expires }
+
+    func cancel() { lock.withLock { cancelled = true } }
+
+    var isValid: Bool { lock.withLock { !cancelled && ContinuousClock.now < expires } }
+}
+
 protocol InputDevice: Sendable {
     @MainActor func observe(generation: UInt64, receive: @escaping Reply<Reading>)
-    @MainActor func setMuted(_ muted: Bool, expecting: Snapshot, completion: @escaping Reply<Submission>)
+    @MainActor func setMuted(_ muted: Bool, expecting: Snapshot, permit: WritePermit,
+                             completion: @escaping Reply<Submission>)
     @MainActor func read(_ token: InputToken, completion: @escaping Reply<Reading>)
     @MainActor func stop(completion: @escaping Reply<Void>)
 }
 
 // Run the preflight and single write on the same serial queue as the device reads.
-func submitChange(to muted: Bool, expecting expected: Snapshot,
+func submitChange(to muted: Bool, expecting expected: Snapshot, permit: WritePermit,
                   read: () -> Reading, write: (Bool) throws -> Void) -> Submission {
     let current = read()
     guard current == .ready(expected), muted != expected.muted else {
         return .rejected(current, reason: "Microphone state changed. No change was sent.")
+    }
+    guard permit.isValid else {
+        return .rejected(.unavailable(.timedOut, name: expected.name), reason: "Request expired.")
     }
     do {
         try write(muted)
