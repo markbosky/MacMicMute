@@ -1,3 +1,5 @@
+import Foundation
+
 struct InputToken: Equatable, Sendable {
     let id: UInt32
     let generation: UInt64
@@ -7,6 +9,14 @@ struct Snapshot: Equatable, Sendable {
     let token: InputToken
     let name: String
     let muted: Bool
+
+    // Keep a device-supplied name on one line, separate from the trusted status.
+    static func displayName(_ raw: String) -> String {
+        let separators = CharacterSet.controlCharacters.union(.whitespacesAndNewlines)
+        let parts = raw.unicodeScalars.prefix(256).split { separators.contains($0) }
+        let name = parts.map(String.init).joined(separator: " ")
+        return name.isEmpty ? "Default microphone" : String(name.prefix(64))
+    }
 
     static func decodeMute(_ value: UInt32, size: UInt32) throws -> Bool {
         guard size == MemoryLayout<UInt32>.size, value <= 1 else { throw InputIssue.unreadable }

@@ -8,8 +8,15 @@ final class StatusControl: NSObject, NSMenuDelegate {
     private let menu = NSMenu()
     private let feedback = FeedbackPanel()
     private var previous: MicState = .checking
+    // Only the five fixed presentation symbols can become cache keys.
+    private var images: [String: NSImage] = [:]
 
-    init(button: NSButton, controller: MicController) {
+    var shortcutActive: Bool {
+        didSet { if oldValue != shortcutActive { render() } }
+    }
+
+    init(button: NSButton, controller: MicController, shortcutActive: Bool = false) {
+        self.shortcutActive = shortcutActive
         self.button = button
         self.controller = controller
         super.init()
@@ -34,6 +41,11 @@ final class StatusControl: NSObject, NSMenuDelegate {
             showMenu()
             return
         }
+        performPrimaryAction()
+    }
+
+    func performPrimaryAction() {
+        if menuIsOpen { menu.cancelTracking() }
         switch Presentation(controller.state).action {
         case .toggle(let snapshot): controller.toggle(snapshot)
         case .refresh: refresh()
@@ -48,7 +60,7 @@ final class StatusControl: NSObject, NSMenuDelegate {
     }
 
     private func showMenu() {
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 4), in: button)
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.isFlipped ? button.bounds.maxY + 4 : -4), in: button)
     }
 
     @objc private func refresh() {
@@ -60,11 +72,15 @@ final class StatusControl: NSObject, NSMenuDelegate {
         controller.toggle(expected)
     }
 
+    private var menuIsOpen = false
+
+    func menuWillOpen(_ menu: NSMenu) { menuIsOpen = true }
+    func menuDidClose(_ menu: NSMenu) { menuIsOpen = false }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         let view = Presentation(controller.state)
         menu.removeAllItems()
-        let heading = menu.addItem(withTitle: view.name, action: nil, keyEquivalent: "")
-        heading.isEnabled = false
+        menu.addItem(.sectionHeader(title: view.name))
         let status = menu.addItem(withTitle: view.status, action: nil, keyEquivalent: "")
         status.image = statusSymbol(view.symbol)
         status.isEnabled = false
@@ -76,10 +92,19 @@ final class StatusControl: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         if case .toggle(let snapshot) = view.action {
             let action = menu.addItem(withTitle: view.actionTitle, action: #selector(toggleFromMenu(_:)), keyEquivalent: "")
+            action.image = statusSymbol(snapshot.muted ? "mic" : "mic.slash")
+            if shortcutActive {
+                action.keyEquivalent = "m"
+                action.keyEquivalentModifierMask = [.control, .command]
+            }
             action.representedObject = snapshot
             action.target = self
         }
+        if !shortcutActive {
+            menu.addItem(withTitle: "\(GlobalShortcut.label) unavailable", action: nil, keyEquivalent: "").isEnabled = false
+        }
         let refreshItem = menu.addItem(withTitle: "Refresh", action: #selector(refresh), keyEquivalent: "r")
+        refreshItem.image = statusSymbol("arrow.clockwise")
         refreshItem.target = self
         refreshItem.isEnabled = view.action != .none
         menu.addItem(.separator())
@@ -88,9 +113,12 @@ final class StatusControl: NSObject, NSMenuDelegate {
     }
 
     private func render() {
+        if menuIsOpen && previous != controller.state { menu.cancelTracking() }
         let view = Presentation(controller.state)
-        let tooltip = [view.help, controller.notice].compactMap { $0 }.joined(separator: "\n")
-        button.image = paddedSymbol(view.symbol)
+        let shortcut = shortcutActive ? GlobalShortcut.label : "\(GlobalShortcut.label) unavailable"
+        let tooltip = [view.help, controller.notice, shortcut].compactMap { $0 }.joined(separator: "\n")
+        if images[view.symbol] == nil { images[view.symbol] = paddedSymbol(view.symbol) }
+        button.image = images[view.symbol]
         button.toolTip = tooltip
         button.setAccessibilityValue("\(view.name), \(view.status)")
         button.setAccessibilityHelp(tooltip)

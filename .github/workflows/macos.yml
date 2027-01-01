@@ -18,4 +18,6 @@ jobs:
       - name: Test with simulated microphone
         run: xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute -destination 'platform=macOS' test
       - name: Build release
-        run: xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute -configuration Release build
+        run: xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute -configuration Release -derivedDataPath DerivedData build
+      - name: Verify sandbox-only release entitlements and Hardened Runtime
+        run: bash Scripts/check-release.sh

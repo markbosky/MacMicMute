@@ -40,10 +40,7 @@ private func deviceName(_ id: AudioObjectID) -> String {
     var size = UInt32(MemoryLayout.size(ofValue: result))
     guard AudioObjectGetPropertyData(id, &property, 0, nil, &size, &result) == noErr,
           size == MemoryLayout.size(ofValue: result), let result else { return "Default microphone" }
-    let raw = result.takeRetainedValue() as String
-    let clean = raw.components(separatedBy: .controlCharacters).joined(separator: " ")
-        .trimmingCharacters(in: .whitespacesAndNewlines)
-    return clean.isEmpty ? "Default microphone" : String(clean.prefix(64))
+    return Snapshot.displayName(result.takeRetainedValue() as String)
 }
 
 // All mutable state is confined to queue. HAL callbacks only enqueue invalidations.

@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Testing
 
 @MainActor
@@ -243,4 +244,79 @@ func preflightSubmitsExactlyOneExplicitValue(muted: Bool) {
         return
     }
     #expect(writes == [!muted])
+}
+
+@Test func deviceNamesStayOnOneLine() {
+    #expect(Snapshot.displayName("  USB\n\tMic\u{202E}abc\u{202C}\u{2028}Test") == "USB Mic abc Test")
+    #expect(Snapshot.displayName("\r\n\u{200B}") == "Default microphone")
+    #expect(Snapshot.displayName(String(repeating: "A", count: 400)).count == 64)
+}
+
+@MainActor
+@Test func shortcutAndClicksShareConfirmedState() throws {
+    _ = NSApplication.shared
+    let device = FakeInput()
+    let controller = MicController(device: device)
+    let button = NSButton()
+    let control = StatusControl(button: button, controller: controller, shortcutActive: true)
+    let shortcut = GlobalShortcut { control.performPrimaryAction() }
+    let menu = NSMenu()
+    controller.refresh()
+    device.emit(.ready(input(false)))
+    control.menuNeedsUpdate(menu)
+    let initialImage = try #require(button.image)
+    let mute = try #require(menu.item(withTitle: "Mute"))
+    #expect(mute.keyEquivalent == "m")
+    #expect(mute.keyEquivalentModifierMask == [.control, .command])
+    #expect(button.toolTip?.contains("⌃⌘M") == true)
+    shortcut.handle(pressed: true)
+    #expect(device.writes.map(\.0) == [true])
+    button.performClick(nil)
+    device.submission?(.submitted)
+    device.emit(.ready(input(true)))
+    #expect(button.toolTip?.contains("Muted · Click to unmute") == true)
+    shortcut.handle(pressed: true) // still held after confirmation
+    #expect(device.writes.count == 1)
+    shortcut.handle(pressed: false)
+    shortcut.handle(pressed: true)
+    #expect(device.writes.map(\.0) == [true, false])
+    device.submission?(.submitted)
+    device.emit(.ready(input(false)))
+    #expect(button.toolTip?.contains("Unmuted · Click to mute") == true)
+    #expect(button.image === initialImage)
+    control.shortcutActive = false
+    control.menuNeedsUpdate(menu)
+    #expect(menu.item(withTitle: "Mute")?.keyEquivalent == "")
+    #expect(button.toolTip?.contains("⌃⌘M unavailable") == true)
+    button.performClick(nil)
+    #expect(device.writes.map(\.0) == [true, false, true])
+}
+
+@MainActor
+@Test func carbonShortcutAcceptsOnlyItsOwnPressAndRelease() throws {
+    var activations = 0
+    let shortcut = GlobalShortcut { activations += 1 }
+    // Local payloads only. Never register a shortcut or post events to the OS in CI.
+    func receive(_ kind: Int, _ id: EventHotKeyID) throws -> OSStatus {
+        var ref: EventRef?
+        let created = CreateEvent(nil, OSType(kEventClassKeyboard), UInt32(kind), 0, 0, &ref)
+        try #require(created == noErr)
+        let event = try #require(ref)
+        defer { ReleaseEvent(event) }
+        var id = id
+        let status = SetEventParameter(event, EventParamName(kEventParamDirectObject),
+                                       EventParamType(typeEventHotKeyID), MemoryLayout<EventHotKeyID>.size, &id)
+        try #require(status == noErr)
+        return shortcut.receive(event)
+    }
+    let id = GlobalShortcut.identifier
+    let other = EventHotKeyID(signature: id.signature, id: id.id + 1)
+    #expect(try receive(kEventHotKeyPressed, other) == eventNotHandledErr)
+    #expect(activations == 0)
+    #expect(try receive(kEventHotKeyPressed, id) == noErr)
+    #expect(try receive(kEventHotKeyPressed, id) == noErr)
+    #expect(activations == 1)
+    #expect(try receive(kEventHotKeyReleased, id) == noErr)
+    #expect(try receive(kEventHotKeyPressed, id) == noErr)
+    #expect(activations == 2)
 }
