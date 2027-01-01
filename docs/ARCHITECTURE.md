@@ -17,12 +17,12 @@ flowchart LR
 
 | Folder | Responsibility | Target membership |
 | --- | --- | --- |
-| `App/` | App delegate, status item, appearance, wake notifications and Core Audio adapter | MacMicMute |
+| `App/` | App delegate, status item, appearance, wake notifications and Core Audio adapter | MacMicMute, with presentation files also in tests |
 | `Core/` | Device protocol, value types, state transitions and presentation rules | Both targets |
 | `Tests/` | Fake device and deterministic tests for Core | MacMicMuteTests |
 | `Config/` | Shared settings, app settings and entitlements | Project configuration |
 
-Xcode synchronizes the three source folders. The test bundle compiles Core directly so it can exercise the same logic without starting the app or touching a microphone. Keep Core free of AppKit and hardware calls.
+Xcode synchronizes the three source folders. The hostless test bundle compiles Core and the AppKit controls directly. It excludes the entry point, app delegate and Core Audio adapter, so tests use a fake device and an offscreen button. Keep Core free of AppKit and hardware calls.
 
 Use an AppKit [status item button](https://developer.apple.com/documentation/appkit/nsstatusitem/button) for direct activation. Retain the item for the app lifetime. Present the contextual menu on demand so a normal click always reaches the button. [LSUIElement](https://developer.apple.com/documentation/bundleresources/information-property-list/lsuielement) configures the agent app.
 
@@ -49,4 +49,4 @@ The route check and device write cannot be atomic. If the route changes during a
 - On launch, read without writing. On default changes, disconnection, audio service restart or wake, invalidate the old generation, cancel pending work, detach old listeners and rebind. Retain each listener block with its registration queue and address for removal. Remove observers on quit.
 - External changes trigger reads. If observation fails, surface uncertainty and offer Refresh. No idle polling or optimistic mute indicator.
 - Control only the default input’s device mute. Per-process mute cannot satisfy this use case. Do not use output mute, gain-zero emulation, per-channel guesses, AppleScript or a virtual audio driver as a silent fallback.
-- The minimal [App Sandbox](https://developer.apple.com/documentation/security/app-sandbox) configuration is a starting point. Validate property access and real device behavior during the [first milestone](START-HERE.md). Never infer device support from a successful build.
+- The [App Sandbox](https://developer.apple.com/documentation/security/app-sandbox) configuration requests no capture permissions. Check [verification and remaining work](START-HERE.md) for device coverage. Never infer device support from a successful build.

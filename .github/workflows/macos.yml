@@ -1,0 +1,21 @@
+name: macOS
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Test with simulated microphone
+        run: xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute -destination 'platform=macOS' test
+      - name: Build release
+        run: xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute -configuration Release build

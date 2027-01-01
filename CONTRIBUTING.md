@@ -13,7 +13,7 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 xcodebuild -list -project MacMicMute.xcodeproj
 ```
 
-Once app and test sources exist, run the following from the repository root.
+Run the following from the repository root.
 
 ```sh
 xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute -destination 'platform=macOS' test

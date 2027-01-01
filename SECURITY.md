@@ -1,6 +1,6 @@
 # Security and privacy
 
-MacMicMute is in design and setup. There are no supported releases yet.
+MacMicMute is in development. There are no supported releases yet.
 
 ## Reporting a vulnerability
 
