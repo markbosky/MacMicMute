@@ -13,6 +13,7 @@ final class FeedbackPanel {
     }
 
     func show(_ text: String, below button: NSButton) {
+        hide()
         guard let window = button.window, let screen = window.screen else { return }
         let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
         let label = NSTextField(wrappingLabelWithString: text)
@@ -32,9 +33,17 @@ final class FeedbackPanel {
         panel.hidesOnDeactivate = false
         panel.ignoresMouseEvents = true
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        let background = NSVisualEffectView()
-        background.material = .popover
-        background.state = .active
+        let background: NSView
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
+            background = NSView()
+            background.wantsLayer = true
+            background.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        } else {
+            let effect = NSVisualEffectView()
+            effect.material = .popover
+            effect.state = .active
+            background = effect
+        }
         background.wantsLayer = true
         background.layer?.cornerRadius = 12
         background.layer?.masksToBounds = true

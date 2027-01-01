@@ -1,8 +1,14 @@
 import Carbon.HIToolbox
 
+@MainActor
+protocol ShortcutRegistration: AnyObject {
+    func register() -> Bool
+    func unregister()
+}
+
 /// Subscribe to one system hot key. No keyboard monitor or event tap.
 @MainActor
-final class GlobalShortcut {
+final class GlobalShortcut: ShortcutRegistration {
     static let label = "⌃⌘M"
     static let identifier = EventHotKeyID(signature: 0x4D4D4D54, id: 1) // MMMT
     private static weak var owner: GlobalShortcut?

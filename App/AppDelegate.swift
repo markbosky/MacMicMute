@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
             return
         }
-        control = StatusControl(button: button, controller: controller, shortcutActive: shortcut.register(),
+        control = StatusControl(button: button, controller: controller, shortcut: shortcut,
                                 preferences: .standard) { [weak self] width in
             self?.item.length = width
         }
@@ -28,13 +28,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func updateDisplay(_ notification: Notification) {
-        control?.differentiateWithoutColor = NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor
+        let workspace = NSWorkspace.shared
+        control?.differentiateWithoutColor = workspace.accessibilityDisplayShouldDifferentiateWithoutColor
+        control?.increaseContrast = workspace.accessibilityDisplayShouldIncreaseContrast
     }
 
     @objc private func woke(_ notification: Notification) {
-        shortcut.unregister()
-        control?.shortcutActive = shortcut.register()
-        controller.refresh()
+        control?.renewShortcut()
+        controller.rebind()
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

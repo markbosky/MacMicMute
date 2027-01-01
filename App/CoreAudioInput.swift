@@ -138,9 +138,10 @@ final class CoreAudioInput: InputDevice, @unchecked Sendable {
         }
     }
 
-    func setMuted(_ muted: Bool, expecting: Snapshot, completion: @escaping Reply<Submission>) {
+    func setMuted(_ muted: Bool, expecting: Snapshot, permit: WritePermit, completion: @escaping Reply<Submission>) {
         queue.async { [self] in
-            let result = submitChange(to: muted, expecting: expecting) {
+            guard permit.isValid else { return }
+            let result = submitChange(to: muted, expecting: expecting, permit: permit) {
                 snapshot(expecting.token)
             } write: { desired in
                 var property = mute
