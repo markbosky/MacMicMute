@@ -48,7 +48,7 @@ bash Scripts/package-dmg.sh
 
 The default command creates a free universal ad hoc build, checks the signature and entitlements, packages it with an Applications shortcut and writes a SHA-256 checksum. Find both files under `DerivedData/Distribution/<version>/`. No Apple credentials are needed.
 
-For Developer ID distribution, follow the [one-time Keychain setup and release guide](docs/RELEASING.md). Run `bash Scripts/package-dmg.sh --check-signing` to check readiness and `bash Scripts/package-dmg.sh --notarize` to sign, submit to Apple and validate the result. Signed releases have a separate output folder. Neither command publishes to GitHub.
+The public packaging scripts also support Developer ID builds. Signing credentials stay with the publisher. The repository’s automated checks use simulated signing and never upload a release.
 
 Before publishing, test a copy from the mounted disk, review Gatekeeper’s assessment, and document the actual signing status. Keep the asset name `MacMicMute.dmg` so the README’s latest-release download link continues to work.
 

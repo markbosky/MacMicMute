@@ -29,3 +29,6 @@ DerivedData/
 *.cer
 *.mobileprovision
 *.provisionprofile
+
+# Local maintainer notes
+/.maintainer/

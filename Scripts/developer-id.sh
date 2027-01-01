@@ -10,13 +10,13 @@ check_signing() {
         awk '/^[[:space:]]*[0-9]+\) [[:xdigit:]]+ "Developer ID Application: / {print $2}' | sort -u)
     identity=${MACMICMUTE_SIGNING_SHA1:-$candidates}
     if [[ ! $identity =~ ^[0-9A-Fa-f]{40}$ ]] || ! grep -Fxiq "$identity" <<< "$candidates"; then
-        echo "Select one valid Developer ID Application identity. See docs/RELEASING.md." >&2
+        echo "Select one valid Developer ID Application identity." >&2
         echo "If you have several, set MACMICMUTE_SIGNING_SHA1 to the certificate fingerprint." >&2
         exit 1
     fi
     # Authenticate without uploading anything or printing submission history.
     if ! xcrun notarytool history --keychain-profile "$profile" --output-format json >/dev/null; then
-        echo "Check your network and the notarytool Keychain profile. See docs/RELEASING.md." >&2
+        echo "Check your network and the notarytool Keychain profile." >&2
         exit 1
     fi
     echo "Developer ID Application identity found and notary service authentication succeeded."
@@ -49,14 +49,14 @@ notarize_image() {
     echo "Submitting the signed disk image to Apple and waiting for the result…"
     response=$(xcrun notarytool submit "$dmg" --keychain-profile "$profile" \
         --wait --output-format json) || {
-        echo "Submission failed. Check notarytool history as described in docs/RELEASING.md." >&2
+        echo "Submission failed. Check notarytool history." >&2
         exit 1
     }
     submission=$(plutil -extract id raw -o - - <<< "$response")
     status=$(plutil -extract status raw -o - - <<< "$response")
     echo "Apple submission $submission returned $status"
     if [[ $status != Accepted ]]; then
-        echo "Review this submission with notarytool log before retrying. See docs/RELEASING.md." >&2
+        echo "Review this submission with notarytool log before retrying." >&2
         exit 1
     fi
     xcrun stapler staple "$dmg"
