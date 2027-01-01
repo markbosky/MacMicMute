@@ -12,6 +12,8 @@ final class MicController {
     private var generation: UInt64 = 0
     private var request: UInt64 = 0
     private var submitted = false
+    private var lastConfirmedMuted = false
+    private var interruptedChange = false
     private var deadline: Task<Void, Never>?
     private(set) var state: MicState = .checking
     private(set) var notice: String?
@@ -23,16 +25,14 @@ final class MicController {
     }
 
     func refresh() {
-        var reason: String?
-        if case .changing = state {
-            reason = "Input changed during the request. Check the previous microphone."
-        }
+        // Several route notifications may arrive before the replacement input is readable.
+        if case .changing = state { interruptedChange = true }
         cancelPending()
         generation += 1
         update(.checking)
-        device.observe(generation: generation) { [weak self, generation, reason] reading in
+        device.observe(generation: generation) { [weak self, generation] reading in
             guard let self, self.generation == generation else { return }
-            self.receive(reading, initialNotice: self.state == .checking ? reason : nil)
+            self.receive(reading)
         }
     }
 
@@ -85,8 +85,31 @@ final class MicController {
             cancelPending()
         }
         switch reading {
-        case .ready(let snapshot): update(.ready(snapshot), notice: message)
-        case .unavailable(let issue, let name): update(.unavailable(issue, name: name), notice: message)
+        case .ready(let snapshot):
+            let recovering = switch state {
+            case .checking, .unavailable: true
+            default: false
+            }
+            if interruptedChange {
+                let status = snapshot.muted ? "muted" : "unmuted"
+                message = "Input changed during the request. The default is now \(status). Check the previous microphone."
+            } else if recovering && lastConfirmedMuted && !snapshot.muted {
+                message = "The default microphone is now unmuted."
+            }
+            interruptedChange = false
+            lastConfirmedMuted = snapshot.muted
+            update(.ready(snapshot), notice: message)
+        case .unavailable(let issue, let name):
+            if interruptedChange {
+                message = "Input changed during the request. Check the previous microphone."
+                interruptedChange = false
+            } else if lastConfirmedMuted && message == nil {
+                switch state {
+                case .ready, .checking: message = "Mute is no longer confirmed. Check your meeting app."
+                default: break
+                }
+            }
+            update(.unavailable(issue, name: name), notice: message)
         case .routeChanged: break
         }
     }

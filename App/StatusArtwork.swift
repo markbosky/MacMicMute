@@ -22,6 +22,7 @@ func paddedSymbol(_ name: String) -> NSImage? {
 }
 
 final class StatusBadge: NSView {
+    var usesDots = false
     var shape: Presentation.Badge? {
         didSet {
             isHidden = shape == nil
@@ -37,7 +38,7 @@ final class StatusBadge: NSView {
             widthAnchor.constraint(equalToConstant: 10),
             heightAnchor.constraint(equalToConstant: 10),
             centerYAnchor.constraint(equalTo: button.centerYAnchor),
-            centerXAnchor.constraint(equalTo: button.centerXAnchor, constant: 10)
+            centerXAnchor.constraint(equalTo: button.centerXAnchor, constant: 9)
         ])
     }
 
@@ -47,14 +48,13 @@ final class StatusBadge: NSView {
         guard let shape else { return }
         // Outline both shapes with the menu foreground so their edges survive grayscale.
         NSColor.labelColor.setStroke()
-        switch shape {
-        case .circle:
+        if usesDots || shape == .circle {
             let circle = NSBezierPath(ovalIn: bounds.insetBy(dx: 1.5, dy: 1.5))
-            NSColor.systemGreen.setFill()
+            (shape == .circle ? NSColor.systemGreen : NSColor.systemRed).setFill()
             circle.fill()
             circle.lineWidth = 1
             circle.stroke()
-        case .cross:
+        } else {
             let cross = NSBezierPath()
             cross.lineCapStyle = .round
             cross.move(to: .init(x: 2, y: 2))

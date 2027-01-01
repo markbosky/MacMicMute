@@ -93,6 +93,64 @@ struct MicControllerTests {
         #expect(fake.writes.count == 1)
     }
 
+    @Test func sameNameReplacementWarnsAndRejectsOldUnmute() {
+        let first = input(true)
+        let replacement = Snapshot(token: InputToken(id: 9, generation: 2), name: first.name, muted: false)
+        fake.emit(.ready(first))
+        fake.emit(.routeChanged)
+        fake.emit(.ready(replacement))
+        controller.toggle(first)
+        fake.observers[0](.ready(first))
+        #expect(fake.writes.isEmpty)
+        #expect(controller.state == .ready(replacement))
+        #expect(controller.notice?.contains("unmuted") == true)
+    }
+
+    @Test func disconnectThenNewUnmutedDefaultDoesNotInheritMute() {
+        fake.emit(.ready(input(true)))
+        fake.emit(.routeChanged)
+        fake.emit(.unavailable(.noInput, name: nil))
+        #expect(controller.notice?.contains("no longer confirmed") == true)
+        fake.emit(.routeChanged)
+        fake.emit(.ready(input(false, generation: 3)))
+        #expect(controller.notice?.contains("unmuted") == true)
+        #expect(fake.writes.isEmpty)
+    }
+
+    @Test func severalRouteChangesDuringUnmuteDoNotRedirectTheWrite() {
+        let first = input(true)
+        fake.emit(.ready(first))
+        controller.toggle(first)
+        fake.submission?(.submitted)
+        fake.emit(.routeChanged)
+        fake.emit(.routeChanged)
+        let last = Snapshot(token: InputToken(id: 49, generation: 3), name: "Headset", muted: true)
+        fake.emit(.ready(last))
+        fake.observers[1](.ready(input(false, generation: 2)))
+        #expect(controller.notice?.contains("previous microphone") == true)
+        #expect(fake.writes.map { $0.1 } == [first])
+        #expect(controller.state == .ready(last))
+    }
+
+    @Test func losingConfirmationOnAMutedDeviceWarnsOnce() {
+        fake.emit(.ready(input(true)))
+        var notifications = 0
+        controller.onUpdate = { notifications += 1 }
+        fake.emit(.unavailable(.unreadable, name: "Test mic"))
+        fake.emit(.unavailable(.unreadable, name: "Test mic"))
+        #expect(controller.notice?.contains("no longer confirmed") == true)
+        #expect(notifications == 1)
+        #expect(fake.writes.isEmpty)
+    }
+
+    @Test func refreshingTheSameMutedDefaultDoesNotWarn() {
+        fake.emit(.ready(input(true)))
+        controller.refresh()
+        fake.emit(.ready(input(true, generation: 2)))
+        #expect(controller.notice == nil)
+        #expect(fake.writes.isEmpty)
+    }
+
     @Test func rejectedWriteShowsFreshStateAndReason() {
         fake.emit(.ready(input(false)))
         controller.toggle(input(false))
@@ -154,7 +212,8 @@ struct MicControllerTests {
 
 @Test func preflightPreventsStaleWrites() {
     var writes = [Bool]()
-    for reading in [Reading.ready(input(true)), .ready(input(false, generation: 2)),
+    let duplicate = Snapshot(token: InputToken(id: 8, generation: 1), name: "Test mic", muted: false)
+    for reading in [Reading.ready(input(true)), .ready(duplicate), .ready(input(false, generation: 2)),
                     .routeChanged, .unavailable(.denied, name: nil)] {
         let result = submitChange(to: true, expecting: input(false), read: { reading }, write: { writes.append($0) })
         guard case .rejected = result else { Issue.record("Stale command accepted"); return }
@@ -333,7 +392,11 @@ func preflightSubmitsExactlyOneExplicitValue(muted: Bool) {
     fake.emit(.ready(input(false)))
     #expect(badge.shape == .circle)
     #expect(badge.hitTest(.zero) == nil)
-    control.showsStatusText = true
+    let menu = NSMenu()
+    control.menuNeedsUpdate(menu)
+    let options = try #require(menu.item(withTitle: "Icon Style")?.submenu)
+    options.performActionForItem(at: options.indexOfItem(withTitle: IconStyle.automatic.title))
+    control.differentiateWithoutColor = true
     #expect(badge.isHidden)
     #expect(button.title == "Unmuted")
     #expect(button.accessibilityValue() as? String == "Test mic, Unmuted")
@@ -347,11 +410,89 @@ func preflightSubmitsExactlyOneExplicitValue(muted: Bool) {
     #expect(button.title == "Muted")
     #expect(button.accessibilityValue() as? String == "Test mic, Muted")
     #expect(button.accessibilityHelp()?.contains("Unmute. Control Command M") == true)
-    control.showsStatusText = false
+    control.differentiateWithoutColor = false
     #expect(button.title.isEmpty && badge.shape == .cross && !badge.isHidden)
     fake.emit(.unavailable(.unreadable, name: nil))
     #expect(badge.isHidden)
-    control.showsStatusText = true
+    control.differentiateWithoutColor = true
     #expect(button.title == "Unknown")
+    #expect(fake.writes.count == 1)
+}
+
+
+@MainActor
+@Test func styleMenuPersistsOnlyExplicitChoicesWithoutChangingMute() throws {
+    _ = NSApplication.shared
+    let suite = "MacMicMuteTests." + UUID().uuidString
+    let prefs = try #require(UserDefaults(suiteName: suite))
+    defer { prefs.removePersistentDomain(forName: suite) }
+    let fake = FakeInput()
+    let controller = MicController(device: fake)
+    let button = NSButton()
+    var width: CGFloat = 0
+    let control = StatusControl(button: button, controller: controller, preferences: prefs) { width = $0 }
+    let menu = NSMenu()
+    let badge = try #require(button.subviews.compactMap { $0 as? StatusBadge }.first)
+    controller.refresh()
+    fake.emit(.ready(input(true)))
+    control.differentiateWithoutColor = true
+    #expect(control.style == .dots && badge.usesDots && width == 30)
+    var iconTextWidth: CGFloat = 0
+    for choice in [IconStyle.shapes, .text, .textOnly, .automatic, .dots] {
+        control.menuNeedsUpdate(menu)
+        let styles = try #require(menu.item(withTitle: "Icon Style")?.submenu)
+        let selected = styles.items.filter { $0.state == .on }
+        #expect(selected.map(\.title) == [control.style.title])
+        let index = styles.indexOfItem(withTitle: choice.title)
+        try #require(index >= 0)
+        styles.performActionForItem(at: index)
+        #expect(control.style == choice)
+        control.differentiateWithoutColor = true
+        let text = choice == .text || choice == .textOnly || choice == .automatic
+        if choice == .text { iconTextWidth = width }
+        if choice == .textOnly { #expect(width < iconTextWidth) }
+        #expect((button.image == nil) == (choice == .textOnly))
+        #expect(text ? width > 30 && width < 112 : width == 30)
+        #expect(button.title == (text ? "Muted" : ""))
+        #expect(badge.isHidden == text)
+        if !text { #expect(badge.usesDots == (choice == .dots)) }
+        let restored = StatusControl(button: NSButton(), controller: MicController(device: FakeInput()),
+                                     preferences: prefs)
+        #expect(restored.style == choice)
+    }
+    #expect(prefs.object(forKey: "iconStyle") == nil)
+    #expect(fake.writes.isEmpty)
+}
+
+@MainActor
+@Test func textOnlyTracksChangingAndUnknownWithoutShowingAStaleIcon() throws {
+    _ = NSApplication.shared
+    let fake = FakeInput()
+    let controller = MicController(device: fake)
+    let button = NSButton()
+    var width: CGFloat = 0
+    let control = StatusControl(button: button, controller: controller) { width = $0 }
+    let menu = NSMenu()
+    control.menuNeedsUpdate(menu)
+    let styles = try #require(menu.item(withTitle: "Icon Style")?.submenu)
+    let index = styles.indexOfItem(withTitle: "Text Only")
+    try #require(index >= 0)
+    styles.performActionForItem(at: index)
+    controller.refresh()
+    #expect(button.title == "Checking…" && button.image == nil)
+    fake.emit(.ready(input(false)))
+    let before = width
+    #expect(button.title == "Unmuted" && button.image == nil)
+    #expect(button.imagePosition == .noImage)
+    button.performClick(nil)
+    #expect(button.title == "Checking…" && button.image == nil)
+    fake.submission?(.submitted)
+    fake.emit(.ready(input(true)))
+    #expect(button.title == "Muted" && width < before)
+    #expect(button.accessibilityValue() as? String == "Test mic, Muted")
+    fake.emit(.unavailable(.unreadable, name: nil))
+    #expect(button.title == "Unknown" && button.image == nil)
+    fake.emit(.unavailable(.noInput, name: nil))
+    #expect(button.title == "No input" && button.image == nil)
     #expect(fake.writes.count == 1)
 }

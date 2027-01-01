@@ -1,13 +1,13 @@
 # Implementation status
 
-The native app and its hostless tests are implemented. See [build and run](../README.md), [architecture](ARCHITECTURE.md) and [interaction design](DESIGN.md). Version 0.1.0 ships as a universal DMG. The app uses ad hoc signing without Developer ID or Apple notarization.
+The native app and its hostless tests are implemented. See [build and run](../README.md), [architecture](ARCHITECTURE.md) and [interaction design](DESIGN.md). Version 0.1.1 ships as a universal DMG. The app uses ad hoc signing without Developer ID or Apple notarization.
 
 ## Verified locally
 
 - [x] Built Debug and Release with Xcode 27.3 on macOS 26.7.6, Apple silicon. Launched the menu bar process. Release includes arm64 and x86_64 slices. Only arm64 was run.
 - [x] Ran the signed app’s read-only `--check-input` diagnostic. The built-in default input exposed a readable main input mute switch, reported it as settable and accepted listener registration. The diagnostic performs no writes and does not capture audio.
 - [x] Verified the Release signature, Hardened Runtime and sandbox-only entitlements. The app requests no audio capture or network access.
-- [x] Passed 17 Swift Testing tests with fake devices, including an AppKit button and menu exercised offscreen. Inspected offscreen light and dark icon renders. The test bundle excludes the Core Audio adapter.
+- [x] Passed 25 Swift Testing tests with fake devices, including an AppKit button and menu exercised offscreen. Inspected offscreen light and dark icon renders. The test bundle excludes the Core Audio adapter.
 - [x] Added the [MIT license](../LICENSE) and a [macOS workflow](../.github/workflows/macos.yml) with read-only repository access and a pinned checkout action. See [GitHub Actions](https://github.com/markbosky/MacMicMute/actions/workflows/macos.yml) for CI results.
 
 ## Live verification

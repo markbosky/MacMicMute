@@ -2,15 +2,25 @@
 
 The icon answers “Am I muted?” The tooltip answers “Which microphone?” and “What happens if I click?”
 
-![Light and dark menu bar preview in grayscale. A circle and plain microphone indicate unmuted. An X and slashed microphone indicate muted. Text mode spells out each state.](menu-bar-grayscale.png)
+![Grayscale preview of Classic Dots, Circle & X, Icon & Text and Text Only on light and dark menu bars. Each pair shows unmuted then muted.](menu-bar-grayscale.png)
 
 ## The button
 
-The 36-point button pairs a template microphone with an outlined circle or X. Pending and unknown states use a centered symbol without a badge. The whole button stays clickable.
+Right-click or Control-click the button and open **Icon Style**. A checkmark identifies the current selection.
 
-With **Differentiate without color** enabled, the button expands to a fixed 112 points. A text label replaces the badge. The label reads **Unmuted**, **Muted**, **Checking…**, **No input** or **Unknown**. Changing display preferences updates the button without sending a microphone command or repeating an announcement.
+| Style | Unmuted | Muted |
+| --- | --- | --- |
+| Classic Dots (default) | Microphone and green dot | Slashed microphone and red dot |
+| Circle & X (Color Blind) | Microphone and green circle | Slashed microphone and red X |
+| Icon & Text | Microphone and “Unmuted” | Slashed microphone and “Muted” |
+| Text Only | “Unmuted” | “Muted” |
+| Automatic | Follows macOS display preferences | Follows macOS display preferences |
 
-| Confirmed state | Glyph | Badge | Tooltip after the input name | Primary action |
+Automatic uses Icon & Text when **Differentiate without color** is enabled in macOS and Classic Dots otherwise. An explicit choice overrides the system setting. Only the selected style is saved locally. Choosing Classic Dots restores the default.
+
+Compact styles occupy 30 points. Text styles fit the current label and optional symbol with three points of padding per side. Pending and unknown states hide the badge. Text Only omits symbols in every state and reads **Checking…**, **No input** or **Unknown** when mute is unconfirmed. Changing styles sends no microphone command or announcement.
+
+| Confirmed state | Glyph | Circle & X badge | Tooltip after the input name | Primary action |
 | --- | --- | --- | --- | --- |
 | Unmuted | `mic.fill` | Green circle | Unmuted · Click to mute | Request mute |
 | Muted | `mic.slash.fill` | Red X | Muted · Click to unmute | Request unmute |
@@ -28,7 +38,7 @@ A failed change with a reliable fresh state should show that state and explain t
 - Use a section header for the device name, separate from status and action. Close the menu when the displayed input or state changes to prevent stale commands.
 
 - Act on primary release inside the button. No menu, confirmation, window, sound or focus change on success. Show pressed feedback immediately. Coalesce repeated clicks while a request is outstanding.
-- Right-click or Control-click opens a native context menu without toggling. Show the current device and state, then **Mute** or **Unmute**, **Refresh**, a separator and **Quit MacMicMute**. Disable unavailable actions. Refresh only reads state. Quit leaves the device as it is.
+- Right-click or Control-click opens a native context menu without toggling. Show the current device and state, then **Mute** or **Unmute**, **Refresh**, **Icon Style**, a separator and **Quit MacMicMute**. Disable unavailable actions. Refresh only reads state. Quit leaves the device as it is.
 - For an unsupported device show “This input has no writable mute switch. Choose another input in System Settings → Sound.” An absent name falls back to “Default microphone.”
 - On an unsuccessful mute or changed input during a click, surface a short, nonactivating explanation beside the button and announce it to VoiceOver. Leave the reason in the tooltip or menu after dismissal.
 

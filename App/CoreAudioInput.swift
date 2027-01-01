@@ -34,13 +34,14 @@ private func number(_ id: AudioObjectID, _ property: Address) throws -> UInt32 {
     return word.value
 }
 
-private func deviceName(_ id: AudioObjectID) -> String {
-    var property = address(kAudioObjectPropertyName)
+private func stringProperty(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) throws -> String {
+    var property = address(selector)
     var result: Unmanaged<CFString>?
     var size = UInt32(MemoryLayout.size(ofValue: result))
-    guard AudioObjectGetPropertyData(id, &property, 0, nil, &size, &result) == noErr,
-          size == MemoryLayout.size(ofValue: result), let result else { return "Default microphone" }
-    return Snapshot.displayName(result.takeRetainedValue() as String)
+    try check(AudioObjectGetPropertyData(id, &property, 0, nil, &size, &result))
+    guard let value = result?.takeRetainedValue(), size == MemoryLayout.size(ofValue: result),
+          CFGetTypeID(value) == CFStringGetTypeID() else { throw InputIssue.unreadable }
+    return value as String
 }
 
 // All mutable state is confined to queue. HAL callbacks only enqueue invalidations.
@@ -48,6 +49,8 @@ final class CoreAudioInput: InputDevice, @unchecked Sendable {
     private let queue = DispatchQueue(label: "MacMicMute.CoreAudio")
     private var listeners: [(AudioObjectID, Address, AudioObjectPropertyListenerBlock)] = []
     private var token: InputToken?
+    // Transient only. Numeric device IDs may be reused after a disconnect.
+    private var boundUID: String?
     private var name: String?
     private var generation: UInt64?
     private var receive: Reply<Reading>?
@@ -70,10 +73,13 @@ final class CoreAudioInput: InputDevice, @unchecked Sendable {
             guard id != kAudioObjectUnknown, let generation else { throw InputIssue.noInput }
             let input = InputToken(id: id, generation: generation)
             token = input
-            name = deviceName(id)
+            name = Snapshot.displayName((try? stringProperty(id, kAudioObjectPropertyName)) ?? "")
             try listen(id, alive)
             var property = mute
             guard AudioObjectHasProperty(id, &property) else { throw InputIssue.unsupported }
+            let uid = try stringProperty(id, kAudioDevicePropertyDeviceUID)
+            guard !uid.isEmpty else { throw InputIssue.unreadable }
+            boundUID = uid
             try listen(id, mute, isMute: true)
             return snapshot(input)
         } catch {
@@ -94,7 +100,12 @@ final class CoreAudioInput: InputDevice, @unchecked Sendable {
             let word = try readWord(id, mute)
             let muted = try Snapshot.decodeMute(word.value, size: word.size)
             guard writable.boolValue else { throw InputIssue.readOnly }
+            guard let boundUID else { throw InputIssue.unreadable }
+            let uid = try stringProperty(id, kAudioDevicePropertyDeviceUID)
             guard try number(system, defaultInput) == id else { return .routeChanged }
+            // If the ID stayed the same but its identity changed, wait for a route
+            // notification or manual refresh instead of repeatedly rebinding.
+            guard uid.utf8.elementsEqual(boundUID.utf8) else { throw InputIssue.unreadable }
             return .ready(Snapshot(token: input, name: name, muted: muted))
         } catch {
             return .unavailable(error as? InputIssue ?? .unreadable, name: name)
@@ -156,6 +167,7 @@ final class CoreAudioInput: InputDevice, @unchecked Sendable {
         generation = nil
         token = nil
         name = nil
+        boundUID = nil
         receive = nil
         for (id, address, block) in listeners {
             var property = address

@@ -1,5 +1,19 @@
 import AppKit
 
+enum IconStyle: String, CaseIterable {
+    case dots, shapes, text, textOnly, automatic
+
+    var title: String {
+        switch self {
+        case .automatic: "Automatic"
+        case .dots: "Classic Dots"
+        case .shapes: "Circle & X (Color Blind)"
+        case .text: "Icon & Text"
+        case .textOnly: "Text Only"
+        }
+    }
+}
+
 @MainActor
 final class StatusControl: NSObject, NSMenuDelegate {
     private let controller: MicController
@@ -8,18 +22,57 @@ final class StatusControl: NSObject, NSMenuDelegate {
     private let menu = NSMenu()
     private let feedback = FeedbackPanel()
     private var previous: MicState = .checking
-    // Only the five fixed presentation symbols can become cache keys.
+    // Cache only the two confirmed microphone icons.
     private var images: [String: NSImage] = [:]
 
-    var showsStatusText = false {
-        didSet { if oldValue != showsStatusText { updateButton() } }
+    static let compactWidth: CGFloat = 30
+    private var currentWidth: CGFloat?
+    private let preferences: UserDefaults?
+    private let setWidth: (CGFloat) -> Void
+    private static let styleKey = "iconStyle"
+    private(set) var style: IconStyle
+    var differentiateWithoutColor = false {
+        didSet {
+            if style == .automatic && oldValue != differentiateWithoutColor { updateButton() }
+        }
+    }
+
+    private var effectiveStyle: IconStyle {
+        style == .automatic ? (differentiateWithoutColor ? .text : .dots) : style
+    }
+
+    @objc private func selectStyle(_ sender: NSMenuItem) {
+        guard let choice = sender.representedObject as? IconStyle, choice != style else { return }
+        style = choice
+        if choice == .dots {
+            preferences?.removeObject(forKey: Self.styleKey)
+        } else {
+            preferences?.set(choice.rawValue, forKey: Self.styleKey)
+        }
+        updateButton()
+    }
+
+    private func addStyleMenu(to menu: NSMenu) {
+        let submenu = NSMenu(title: "Icon Style")
+        for choice in IconStyle.allCases {
+            let option = submenu.addItem(withTitle: choice.title, action: #selector(selectStyle(_:)), keyEquivalent: "")
+            option.target = self
+            option.representedObject = choice
+            option.state = choice == style ? .on : .off
+        }
+        let item = menu.addItem(withTitle: submenu.title, action: nil, keyEquivalent: "")
+        item.submenu = submenu
     }
 
     var shortcutActive: Bool {
         didSet { if oldValue != shortcutActive { updateButton() } }
     }
 
-    init(button: NSButton, controller: MicController, shortcutActive: Bool = false) {
+    init(button: NSButton, controller: MicController, shortcutActive: Bool = false,
+         preferences: UserDefaults? = nil, setWidth: @escaping (CGFloat) -> Void = { _ in }) {
+        self.preferences = preferences
+        self.setWidth = setWidth
+        style = preferences?.string(forKey: Self.styleKey).flatMap(IconStyle.init(rawValue:)) ?? .dots
         self.shortcutActive = shortcutActive
         self.button = button
         self.controller = controller
@@ -36,7 +89,7 @@ final class StatusControl: NSObject, NSMenuDelegate {
         menu.autoenablesItems = false
         badge.install(in: button)
         controller.onUpdate = { [weak self] in self?.render() }
-        render()
+        updateButton()
     }
 
     @objc private func activate() {
@@ -84,7 +137,7 @@ final class StatusControl: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         let view = Presentation(controller.state)
         menu.removeAllItems()
-        menu.addItem(.sectionHeader(title: view.name))
+        menu.addItem(.sectionHeader(title: "Default input · " + view.name))
         let status = menu.addItem(withTitle: view.status, action: nil, keyEquivalent: "")
         status.image = statusSymbol(view.symbol)
         status.isEnabled = false
@@ -111,6 +164,7 @@ final class StatusControl: NSObject, NSMenuDelegate {
         refreshItem.image = statusSymbol("arrow.clockwise")
         refreshItem.target = self
         refreshItem.isEnabled = view.action != .none
+        addStyleMenu(to: menu)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit MacMicMute", action: #selector(NSApplication.terminate(_:)),
                      keyEquivalent: "q").target = NSApp
@@ -120,16 +174,31 @@ final class StatusControl: NSObject, NSMenuDelegate {
         let view = Presentation(controller.state)
         let shortcut = shortcutActive ? GlobalShortcut.label : "\(GlobalShortcut.label) unavailable"
         let tooltip = [view.help, controller.notice, shortcut].compactMap { $0 }.joined(separator: "\n")
+        let style = effectiveStyle
+        let showsStatusText = style == .text || style == .textOnly
         if !showsStatusText, let shape = view.badge {
             if images[view.symbol] == nil { images[view.symbol] = paddedSymbol(view.symbol) }
             button.image = images[view.symbol]
+            badge.usesDots = style == .dots
             badge.shape = shape
         } else {
-            button.image = statusSymbol(view.symbol)
+            button.image = style == .textOnly ? nil : statusSymbol(view.symbol)
             badge.shape = nil
         }
-        button.imagePosition = showsStatusText ? .imageLeading : .imageOnly
+        button.imagePosition = style == .textOnly ? .noImage : (showsStatusText ? .imageLeading : .imageOnly)
         button.title = showsStatusText ? view.compactStatus : ""
+        // Measure the native title and symbol. macOS adds its own spacing between items.
+        let width: CGFloat
+        if showsStatusText {
+            let symbolWidth = button.image.map { $0.size.width + 4 } ?? 0
+            width = ceil(button.attributedTitle.size().width + symbolWidth) + 6
+        } else {
+            width = Self.compactWidth
+        }
+        if width != currentWidth {
+            currentWidth = width
+            setWidth(width)
+        }
         button.toolTip = tooltip
         button.setAccessibilityValue("\(view.name), \(view.status)")
         let spokenShortcut = shortcutActive ? "Control Command M" : "Control Command M unavailable"

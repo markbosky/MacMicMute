@@ -1,6 +1,6 @@
 # Architecture
 
-One native macOS process owns a menu bar button and observes the current default input. The first release targets Swift 6 and macOS 14+. It needs no window, Dock icon, background helper, package manager or persistent state.
+One native macOS process owns a menu bar button and observes the current default input. The first release targets Swift 6 and macOS 14+. It needs no window, Dock icon, background helper or package manager. The only saved preference is an optional icon style in local UserDefaults. Microphone state is always read from the device.
 
 ## Components
 
@@ -36,7 +36,7 @@ The status control caches the fixed set of template images. It displays untruste
 
 The main actor owns the controller and the UI. Expose a single state value to the renderer. Valid states are checking, ready with a confirmed snapshot, changing with a pending request, and unavailable with a reason. Derive the entire [presentation](DESIGN.md) from that value.
 
-A snapshot carries an opaque device token, display name, mute value and control availability. The token combines device identity with a generation that changes on rebinding. Keep names and identifiers in memory only. The device protocol provides observation, refresh, an explicit set operation with an expected snapshot, and teardown.
+A snapshot carries an opaque device token, display name, mute value and control availability. The token combines device identity with a generation that changes on rebinding. The adapter also compares the bound Core Audio device UID on each snapshot, including immediately before a write. A missing or changed UID makes the state unconfirmed. Keep names and identifiers in memory only. The device protocol provides observation, refresh, an explicit set operation with an expected snapshot, and teardown.
 
 Use one serial queue in the adapter for hardware operations. Listener blocks enqueue invalidations and return promptly. Deliver immutable, ordered results to the main actor. Ignore stale generations and superseded reads. Never block the UI waiting for a driver.
 
@@ -48,7 +48,7 @@ Use one serial queue in the adapter for hardware operations. Listener blocks enq
 4. Issue at most one write for that click. A [successful setter return](https://developer.apple.com/documentation/coreaudio/audioobjectsetpropertydata(_:_:_:_:_:_:)) can precede the change. Wait for a [listener notification](https://developer.apple.com/documentation/coreaudio/audioobjectaddpropertylistenerblock(_:_:_:_:)) and read back on the same device. Allow unrelated callbacks. Use a one-shot deadline, initially one second, for a final read if confirmation is delayed.
 5. Confirm only the observed value on the still-current route. For a mismatch, show the actual state and the failed action. For an unreadable result, show unknown. Continue observing late events. Never automatically retry a write or undo an external change.
 
-The route check and device write cannot be atomic. If the route changes during a write, discard the pending result, rebind and indicate that the previous input may have changed. Do not silently apply mute to the new microphone.
+The route check and device write cannot be atomic. If the route changes during a write, discard the pending result, rebind and indicate that the previous input may have changed. Do not silently apply mute to the new microphone. Warn if a previously muted input loses confirmation or the replacement is unmuted. Multiple route events must preserve a pending interruption warning.
 
 ## Lifetime and scope
 
