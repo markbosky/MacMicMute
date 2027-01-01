@@ -49,6 +49,12 @@ If macOS reports malware or a damaged file, stop. Don’t disable Gatekeeper. [A
 | ••• Three dots | Checking the device or waiting for a change. |
 | ⚠️ Triangle or question mark | **Mute is unconfirmed.** Hover for details. Use your meeting app’s mute control if you need immediate privacy. |
 
+### Can I tell the difference without color?
+
+In version 0.1.0, look for the diagonal slash across the microphone when muted. Right-click the icon to read the status.
+
+**In the development build**, a circle means unmuted and an X means muted. Enable **System Settings → Accessibility → Display → Differentiate without color** to see **Muted** or **Unmuted** beside the microphone. [See the grayscale preview](docs/DESIGN.md).
+
 ### How can I check that my microphone is muted?
 
 1. Outside a call, open **System Settings → Sound → Input**. Confirm that the selected device matches MacMicMute’s tooltip.

@@ -136,7 +136,7 @@ struct MicControllerTests {
         controller.toggle(input(true))
         let ui = Presentation(controller.state)
         #expect(ui.action == (issue == .unsupported || issue == .readOnly ? .details : .refresh))
-        #expect(ui.accent != .green && ui.accent != .red)
+        #expect(ui.badge == nil)
         controller.refresh()
         fake.emit(.ready(input(true, generation: 2)))
         #expect(fake.writes.isEmpty)
@@ -189,8 +189,8 @@ struct MicControllerTests {
 @Test func presentationDistinguishesMuteWithoutColor() {
     let muted = Presentation(.ready(input(true)))
     let unmuted = Presentation(.ready(input(false)))
-    #expect(muted.symbol == "mic.slash.fill" && muted.accent == .red)
-    #expect(unmuted.symbol == "mic.fill" && unmuted.accent == .green)
+    #expect(muted.symbol == "mic.slash.fill" && muted.badge == .cross)
+    #expect(unmuted.symbol == "mic.fill" && unmuted.badge == .circle)
     #expect(muted.help.contains("Muted · Click to unmute"))
     #expect(unmuted.help.contains("Unmuted · Click to mute"))
     #expect(Presentation(.checking).action == .none)
@@ -319,4 +319,39 @@ func preflightSubmitsExactlyOneExplicitValue(muted: Bool) {
     #expect(try receive(kEventHotKeyReleased, id) == noErr)
     #expect(try receive(kEventHotKeyPressed, id) == noErr)
     #expect(activations == 2)
+}
+
+@MainActor
+@Test func statusTextAndAccessibilityTrackOnlyConfirmedChanges() throws {
+    _ = NSApplication.shared
+    let fake = FakeInput()
+    let controller = MicController(device: fake)
+    let button = NSButton(frame: NSRect(x: 0, y: 0, width: 112, height: 22))
+    let control = StatusControl(button: button, controller: controller, shortcutActive: true)
+    let badge = try #require(button.subviews.compactMap { $0 as? StatusBadge }.first)
+    controller.refresh()
+    fake.emit(.ready(input(false)))
+    #expect(badge.shape == .circle)
+    #expect(badge.hitTest(.zero) == nil)
+    control.showsStatusText = true
+    #expect(badge.isHidden)
+    #expect(button.title == "Unmuted")
+    #expect(button.accessibilityValue() as? String == "Test mic, Unmuted")
+    #expect(button.accessibilityHelp()?.contains("Mute. Control Command M") == true)
+    #expect(fake.writes.isEmpty)
+    button.performClick(nil)
+    #expect(button.title == "Checking…")
+    #expect(button.accessibilityValue() as? String == "Test mic, Muting…")
+    fake.submission?(.submitted)
+    fake.emit(.ready(input(true)))
+    #expect(button.title == "Muted")
+    #expect(button.accessibilityValue() as? String == "Test mic, Muted")
+    #expect(button.accessibilityHelp()?.contains("Unmute. Control Command M") == true)
+    control.showsStatusText = false
+    #expect(button.title.isEmpty && badge.shape == .cross && !badge.isHidden)
+    fake.emit(.unavailable(.unreadable, name: nil))
+    #expect(badge.isHidden)
+    control.showsStatusText = true
+    #expect(button.title == "Unknown")
+    #expect(fake.writes.count == 1)
 }

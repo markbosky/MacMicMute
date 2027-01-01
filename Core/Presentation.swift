@@ -1,11 +1,12 @@
 struct Presentation {
-    enum Accent { case green, red, gray, amber }
+    enum Badge { case circle, cross }
     enum Action: Equatable { case toggle(Snapshot), refresh, details, none }
 
     let name: String
     let status: String
     let symbol: String
-    let accent: Accent
+    let badge: Badge?
+    let compactStatus: String
     let action: Action
     let detail: String?
 
@@ -32,7 +33,8 @@ struct Presentation {
             name = input.name
             status = input.muted ? "Muted" : "Unmuted"
             symbol = input.muted ? "mic.slash.fill" : "mic.fill"
-            accent = input.muted ? .red : .green
+            badge = input.muted ? .cross : .circle
+            compactStatus = status
             action = .toggle(input)
             detail = nil
         case .checking, .changing:
@@ -44,13 +46,15 @@ struct Presentation {
                 status = "Checking microphone…"
             }
             symbol = "ellipsis"
-            accent = .gray
+            badge = nil
+            compactStatus = "Checking…"
             action = .none
             detail = nil
         case .unavailable(let issue, let deviceName):
             name = deviceName ?? fallback
             symbol = issue == .noInput ? "questionmark.circle" : "exclamationmark.triangle"
-            accent = issue == .noInput ? .gray : .amber
+            badge = nil
+            compactStatus = issue == .noInput ? "No input" : "Unknown"
             action = issue == .unsupported || issue == .readOnly ? .details : .refresh
             switch issue {
             case .noInput:

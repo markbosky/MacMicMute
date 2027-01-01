@@ -4,15 +4,19 @@ import AppKit
 final class StatusControl: NSObject, NSMenuDelegate {
     private let controller: MicController
     private let button: NSButton
-    private let dot = StatusDot()
+    private let badge = StatusBadge()
     private let menu = NSMenu()
     private let feedback = FeedbackPanel()
     private var previous: MicState = .checking
     // Only the five fixed presentation symbols can become cache keys.
     private var images: [String: NSImage] = [:]
 
+    var showsStatusText = false {
+        didSet { if oldValue != showsStatusText { updateButton() } }
+    }
+
     var shortcutActive: Bool {
-        didSet { if oldValue != shortcutActive { render() } }
+        didSet { if oldValue != shortcutActive { updateButton() } }
     }
 
     init(button: NSButton, controller: MicController, shortcutActive: Bool = false) {
@@ -30,7 +34,7 @@ final class StatusControl: NSObject, NSMenuDelegate {
         ])
         menu.delegate = self
         menu.autoenablesItems = false
-        dot.install(in: button)
+        badge.install(in: button)
         controller.onUpdate = { [weak self] in self?.render() }
         render()
     }
@@ -112,23 +116,37 @@ final class StatusControl: NSObject, NSMenuDelegate {
                      keyEquivalent: "q").target = NSApp
     }
 
-    private func render() {
-        if menuIsOpen && previous != controller.state { menu.cancelTracking() }
+    private func updateButton() {
         let view = Presentation(controller.state)
         let shortcut = shortcutActive ? GlobalShortcut.label : "\(GlobalShortcut.label) unavailable"
         let tooltip = [view.help, controller.notice, shortcut].compactMap { $0 }.joined(separator: "\n")
-        if images[view.symbol] == nil { images[view.symbol] = paddedSymbol(view.symbol) }
-        button.image = images[view.symbol]
+        if !showsStatusText, let shape = view.badge {
+            if images[view.symbol] == nil { images[view.symbol] = paddedSymbol(view.symbol) }
+            button.image = images[view.symbol]
+            badge.shape = shape
+        } else {
+            button.image = statusSymbol(view.symbol)
+            badge.shape = nil
+        }
+        button.imagePosition = showsStatusText ? .imageLeading : .imageOnly
+        button.title = showsStatusText ? view.compactStatus : ""
         button.toolTip = tooltip
         button.setAccessibilityValue("\(view.name), \(view.status)")
-        button.setAccessibilityHelp(tooltip)
-        dot.accent = view.accent
+        let spokenShortcut = shortcutActive ? "Control Command M" : "Control Command M unavailable"
+        let action = view.actionTitle.isEmpty ? nil : view.actionTitle
+        button.setAccessibilityHelp([action, view.detail, controller.notice, spokenShortcut]
+            .compactMap { $0 }.joined(separator: ". "))
+    }
 
+    private func render() {
+        if menuIsOpen && previous != controller.state { menu.cancelTracking() }
+        updateButton()
+        let view = Presentation(controller.state)
         feedback.hide()
         if let message = controller.notice {
             feedback.show(message, below: button)
             announce(message)
-        } else if case .ready = controller.state, previous != .checking {
+        } else if case .ready = controller.state, previous != .checking, previous != controller.state {
             announce("\(view.name), \(view.status)")
         }
         previous = controller.state

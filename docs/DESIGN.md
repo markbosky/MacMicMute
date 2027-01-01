@@ -2,21 +2,23 @@
 
 The icon answers “Am I muted?” The tooltip answers “Which microphone?” and “What happens if I click?”
 
-![Light and dark menu bar design](menu-bar.svg)
+![Light and dark menu bar preview in grayscale. A circle and plain microphone indicate unmuted. An X and slashed microphone indicate muted. Text mode spells out each state.](menu-bar-grayscale.png)
 
 ## The button
 
-Use one stationary status item, roughly 36 points wide. Center a 15–16 pt medium-weight SF Symbol beside a 6 pt status dot with a subtle contrasting keyline. Use the system’s menu bar foreground for the glyph, dynamic system colors for the dot and native pressed highlighting. Keep the dot inside the button. Check that it stays distinct from macOS privacy indicators.
+The 36-point button pairs a template microphone with an outlined circle or X. Pending and unknown states use a centered symbol without a badge. The whole button stays clickable.
 
-| Confirmed state | Glyph | Accent | Tooltip after the input name | Primary action |
+With **Differentiate without color** enabled, the button expands to a fixed 112 points. A text label replaces the badge. The label reads **Unmuted**, **Muted**, **Checking…**, **No input** or **Unknown**. Changing display preferences updates the button without sending a microphone command or repeating an announcement.
+
+| Confirmed state | Glyph | Badge | Tooltip after the input name | Primary action |
 | --- | --- | --- | --- | --- |
-| Unmuted | `mic.fill` | Green | Unmuted · Click to mute | Request mute |
-| Muted | `mic.slash.fill` | Red | Muted · Click to unmute | Request unmute |
-| Reading or switching | `ellipsis` | Neutral | Checking microphone… | Ignore |
-| Write pending | `ellipsis` | Neutral | Muting… or Unmuting… | Ignore |
-| No default input | `questionmark.circle` | Gray | No input selected · Click to refresh | Refresh |
-| Unsupported or read-only | `exclamationmark.triangle` | Amber | Mute unavailable for this input | Show details |
-| Read or verification failed | `exclamationmark.triangle` | Amber | Mute status unknown · Click to refresh | Refresh |
+| Unmuted | `mic.fill` | Green circle | Unmuted · Click to mute | Request mute |
+| Muted | `mic.slash.fill` | Red X | Muted · Click to unmute | Request unmute |
+| Reading or switching | `ellipsis` | None | Checking microphone… | Ignore |
+| Write pending | `ellipsis` | None | Muting… or Unmuting… | Ignore |
+| No default input | `questionmark.circle` | None | No input selected · Click to refresh | Refresh |
+| Unsupported or read-only | `exclamationmark.triangle` | None | Mute unavailable for this input | Show details |
+| Read or verification failed | `exclamationmark.triangle` | None | Mute status unknown · Click to refresh | Refresh |
 
 A failed change with a reliable fresh state should show that state and explain the failure, e.g. “Still unmuted · Couldn’t mute.” Never substitute “off” for an unknown state. Unmuted means the mute switch is open, even if input gain is zero.
 
@@ -34,4 +36,4 @@ A failed change with a reliable fresh state should show that state and explain t
 
 Support keyboard activation and the accessibility press and show-menu actions. Name the button “Default microphone” and expose the input name, state and next action as value and help. Announce confirmed changes once. Use native menu navigation and Escape to dismiss. Never rely on color, motion or hover alone.
 
-Verify both states on black, white and translucent menu bars, including highlighted, high contrast and grayscale appearances. Keep the slash legible at actual size. Use no continuous animation. The illustration shows intent at enlarged scale, and runtime icons should use system symbols.
+Verify both states on black, white and translucent menu bars, including highlighted, high contrast and grayscale appearances. Keep the slash legible at actual size. Use no continuous animation. The grayscale preview uses the native status button with a simulated input.

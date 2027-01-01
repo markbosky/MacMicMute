@@ -16,7 +16,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(woke), name: NSWorkspace.didWakeNotification, object: nil
         )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(updateDisplay),
+            name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil
+        )
+        updateDisplay(notification)
         controller.refresh()
+    }
+
+    @objc private func updateDisplay(_ notification: Notification) {
+        let showText = NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor
+        // Keep the click target stationary while the microphone state changes.
+        item.length = showText ? 112 : 36
+        control?.showsStatusText = showText
     }
 
     @objc private func woke(_ notification: Notification) {
