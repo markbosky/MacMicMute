@@ -15,6 +15,8 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+      - name: Test packaging with simulated signing and notarization
+        run: python3 Tests/test_packaging.py
       - name: Test with simulated microphone
         run: xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute -destination 'platform=macOS' test
       - name: Build release

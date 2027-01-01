@@ -50,4 +50,5 @@ Repeat on available USB, Bluetooth and virtual inputs. All three remain untested
 - [x] Review commit metadata, bundle identifier and tracked files.
 - [x] Enabled private vulnerability reporting and linked the reporting form in [SECURITY.md](../SECURITY.md).
 - [x] Packaged the universal app, MIT license and Applications shortcut. Verified a copy from the mounted DMG on Apple silicon.
-- [ ] For a notarized release, sign with Developer ID, verify entitlements, notarize, staple and test a fresh download.
+- [x] Added [opt-in Developer ID packaging](RELEASING.md) and automated tests with simulated Apple services. Free builds remain the default.
+- [ ] After enrollment, run the signing preflight, make the first real notarized release and test a fresh download on a clean Mac.

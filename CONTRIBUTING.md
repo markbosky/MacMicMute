@@ -25,6 +25,7 @@ Run the following from the repository root.
 xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute -destination 'platform=macOS' test
 xcodebuild -project MacMicMute.xcodeproj -scheme MacMicMute -configuration Release -derivedDataPath DerivedData build
 bash Scripts/check-release.sh
+python3 Tests/test_packaging.py
 ```
 
 To check device capabilities without writing to the input, run the following after building Release.
@@ -45,7 +46,9 @@ DerivedData/dmg-venv/bin/python -m pip install dmgbuild==2.0.0 ds-store==1.3.4 m
 bash Scripts/package-dmg.sh
 ```
 
-The script creates a universal ad hoc build, checks the signature and entitlements, packages it with an Applications shortcut and writes a SHA-256 checksum. Find both files under `DerivedData/Distribution/<version>/`. It does not publish, sign with Developer ID or notarize.
+The default command creates a free universal ad hoc build, checks the signature and entitlements, packages it with an Applications shortcut and writes a SHA-256 checksum. Find both files under `DerivedData/Distribution/<version>/`. No Apple credentials are needed.
+
+For Developer ID distribution, follow the [one-time Keychain setup and release guide](docs/RELEASING.md). Run `bash Scripts/package-dmg.sh --check-signing` to check readiness and `bash Scripts/package-dmg.sh --notarize` to sign, submit to Apple and validate the result. Signed releases have a separate output folder. Neither command publishes to GitHub.
 
 Before publishing, test a copy from the mounted disk, review Gatekeeper’s assessment, and document the actual signing status. Keep the asset name `MacMicMute.dmg` so the README’s latest-release download link continues to work.
 
